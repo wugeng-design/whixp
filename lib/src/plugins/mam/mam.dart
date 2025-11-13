@@ -132,7 +132,12 @@ class MAM {
 
     return Form(type: FormType.submit)
       ..addFields([
-        Field(type: FieldType.hidden, values: [WhixpUtils.getNamespace('MAM')]),
+        // ⚠️ 修复：FORM_TYPE字段必须包含var属性
+        Field(
+          variable: 'FORM_TYPE',
+          type: FieldType.hidden,
+          values: [WhixpUtils.getNamespace('MAM')],
+        ),
         ...fields,
       ]);
   }
