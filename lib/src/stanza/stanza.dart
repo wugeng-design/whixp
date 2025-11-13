@@ -52,13 +52,17 @@ abstract class Stanza with Packet {
       return DelayStanza.fromXML(node);
     } else if (tag == rsmSetTag) {
       return RSMSet.fromXML(node);
-    } else if (tag == mamQueryTag) {
+    } else if (tag == mamQueryTag || _isMamTag(tag, 'query')) {
+      // ⚠️ 修复：支持MAM 1.0和MAM 2.0的query元素
       return MAMQuery.fromXML(node);
-    } else if (tag == mamFinTag) {
+    } else if (tag == mamFinTag || _isMamTag(tag, 'fin')) {
+      // ⚠️ 修复：支持MAM 1.0和MAM 2.0的fin元素
       return MAMFin.fromXML(node);
-    } else if (tag == mamMetadataTag) {
+    } else if (tag == mamMetadataTag || _isMamTag(tag, 'metadata')) {
+      // ⚠️ 修复：支持MAM 1.0和MAM 2.0的metadata元素
       return MAMMetadata.fromXML(node);
-    } else if (tag == mamResultTag) {
+    } else if (tag == mamResultTag || _isMamTag(tag, 'result')) {
+      // ⚠️ 修复：支持MAM 1.0和MAM 2.0的result元素
       return MAMResult.fromXML(node);
     } else if (tag == forwardedTag) {
       return Forwarded.fromXML(node);
@@ -74,6 +78,16 @@ abstract class Stanza with Packet {
         WhixpUtils.generateNamespacedElement(node),
       );
     }
+  }
+
+  /// 检查tag是否是MAM相关的tag（支持MAM 1.0和MAM 2.0）
+  /// 
+  /// [tag] 格式为 "{namespace}name"，例如 "{urn:xmpp:mam:1}result"
+  /// [elementName] 是元素名称，例如 "result", "query", "fin", "metadata"
+  static bool _isMamTag(String tag, String elementName) {
+    // 检查tag是否匹配MAM命名空间（1.0或2.0）和指定的元素名称
+    return tag.startsWith('{urn:xmpp:mam:') && 
+           tag.endsWith('}$elementName');
   }
 }
 
