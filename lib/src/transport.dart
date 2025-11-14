@@ -264,15 +264,13 @@ class Transport {
   bool _sessionStarted = false;
 
   /// The list of callbacks that will be triggered before the stanza send.
-  final callbacksBeforeStanzaSend =
-      <async.FutureOr<void> Function(dynamic data)>[];
+  final callbacksBeforeStanzaSend = <async.FutureOr<void> Function(dynamic data)>[];
 
   void _setup() {
     _reset();
 
     addEventHandler<TransportState>('state', (state) async {
-      if (state == TransportState.disconnected ||
-          state == TransportState.killed) {
+      if (state == TransportState.disconnected || state == TransportState.killed) {
         if (_keepAliveTimer != null) {
           Log.instance.warning('Stopping Ping keep alive...');
           _keepAliveTimer?.cancel();
@@ -320,8 +318,7 @@ class Transport {
   void connect() {
     callbacksBeforeStanzaSend.clear();
 
-    connection.currentConnectionAttempt = async.Completer()
-      ..complete(connection.start());
+    connection.currentConnectionAttempt = async.Completer()..complete(connection.start());
   }
 
   void _initParser() {
@@ -335,9 +332,7 @@ class Transport {
         } else if (object is StreamElement) {
           final element = object.element;
           if (element.getAttribute('xmlns') == null) {
-            if (element.localName == 'message' ||
-                element.localName == 'presence' ||
-                element.localName == 'iq') {
+            if (element.localName == 'message' || element.localName == 'presence' || element.localName == 'iq') {
               element.setAttribute('xmlns', WhixpUtils.getNamespace('CLIENT'));
             } else {
               element.setAttribute(
@@ -358,8 +353,7 @@ class Transport {
 
   /// Will be set to disconnect method in [Connection]. Responsible to consume
   /// unsent stanzas before disconnection in maximum `5000` milliseconds.
-  Future<void> _consumeCallback() =>
-      _waitingQueueController.done.timeout(const Duration(milliseconds: 5000));
+  Future<void> _consumeCallback() => _waitingQueueController.done.timeout(const Duration(milliseconds: 5000));
 
   Future<void> _handleError(
     dynamic exception, {
@@ -439,8 +433,7 @@ class Transport {
   ///
   /// If a specialized stanza type is not found for the XML, then a generic
   /// [Stanza] stanza will be returned.
-  Packet _buildStanza(xml.XmlElement node) =>
-      XMLParser.nextPacket(node, namespace: node.getAttribute('xmlns'));
+  Packet _buildStanza(xml.XmlElement node) => XMLParser.nextPacket(node, namespace: node.getAttribute('xmlns'));
 
   /// Background [Stream] that processes stanzas to send.
   void _run() => _waitingQueueController.stream.listen((data) async {
@@ -458,8 +451,7 @@ class Transport {
   void removeHandler(String name) => Router.removeHandler(name);
 
   /// Triggers a custom [event] manually.
-  async.FutureOr<void> emit<T>(String event, {T? data}) async =>
-      _eventius.emit<T>(event, data);
+  async.FutureOr<void> emit<T>(String event, {T? data}) async => _eventius.emit<T>(event, data);
 
   /// Adds a custom [event] handler that will be executed whenever its event is
   /// manually triggered. Works with [Eventius] instance.
@@ -577,6 +569,7 @@ class Transport {
       if (!passthrough) {
         if (data.name.startsWith('sasl') ||
             data.name.startsWith('sm') ||
+            data.name == 'starttls' || // 修复：允许发送 starttls 请求
             data is IQ) {
           passthrough = true;
         } else {
@@ -668,8 +661,7 @@ class Transport {
     _streamController.close();
   }
 
-  Future<void> disconnect({bool consume = true, bool sendFooter = false}) =>
-      connection.hangup(
+  Future<void> disconnect({bool consume = true, bool sendFooter = false}) => connection.hangup(
         consume: consume,
         sendFooter: sendFooter,
         streamFooter: streamFooter,

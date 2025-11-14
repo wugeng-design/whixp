@@ -1,5 +1,6 @@
 import "package:whixp/src/exception.dart";
 import "package:whixp/src/plugins/features.dart";
+import "package:whixp/src/plugins/starttls.dart";
 import "package:whixp/src/stanza/error.dart";
 import "package:whixp/src/stanza/iq.dart";
 import "package:whixp/src/stanza/message.dart";
@@ -30,6 +31,8 @@ class XMLParser {
         return _decodeStream(node);
       case 'urn:ietf:params:xml:ns:xmpp-sasl':
         return _decodeSASL(node);
+      case 'urn:ietf:params:xml:ns:xmpp-tls':
+        return _decodeTLS(node); // 修复：添加 TLS namespace 处理
       case 'urn:xmpp:sm:3':
         return StreamManagement.parse(node);
       default:
@@ -86,6 +89,23 @@ class XMLParser {
         return SASLSuccess.fromXML(node);
       case 'failure':
         return SASLFailure.fromXML(node);
+      default:
+        throw WhixpInternalException.unexpectedPacket(
+          node.namespaceUri,
+          node.localName,
+        );
+    }
+  }
+
+  /// 修复：添加 TLS namespace 解码方法
+  static Packet _decodeTLS(xml.XmlElement node) {
+    switch (node.localName) {
+      case 'starttls':
+        return StartTLS.fromXML(node);
+      case 'proceed':
+        return TLSProceed.fromXML(node);
+      case 'failure':
+        return TLSFailure.fromXML(node);
       default:
         throw WhixpInternalException.unexpectedPacket(
           node.namespaceUri,

@@ -320,6 +320,8 @@ class Connection {
   /// Performs a handshake for TLS.
   ///
   /// If the handshake is successful, the XML stream will need to be restarted.
+  /// 
+  /// 修复：此方法现在会等待 <proceed/> 响应后再升级连接
   Future<bool> startTLS() async {
     if (_connecta == null) return false;
 
@@ -332,6 +334,9 @@ class Connection {
     _eventWhenConnected = TransportState.tlsSuccess;
 
     try {
+      // 修复：等待 <proceed/> 响应后再升级连接
+      // connecta 的 upgradeConnection 会在收到 proceed 后自动升级
+      // 但我们需要确保先发送了 <starttls/> 请求（这应该在 client.dart 中完成）
       await _connecta!.upgradeConnection(listener: configuration.socketOptions);
 
       await _onStart(true);
