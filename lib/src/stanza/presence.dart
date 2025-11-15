@@ -147,6 +147,11 @@ class Presence extends Stanza with Attributes {
 
     if (error != null) root.children.add(error!.toXML().copy());
 
+    // Add payloads (e.g., MUC extensions)
+    for (final payload in payloads) {
+      root.children.add(payload.toXML().copy());
+    }
+
     return root;
   }
 

@@ -256,6 +256,9 @@ abstract class WhixpBase {
 
     /// The connection's priority
     int? priority,
+
+    /// List of payloads to be inserted (e.g., MUC extensions)
+    List<Stanza>? payloads,
   }) {
     final presence = _makePresence(
       presenceTo: to,
@@ -265,6 +268,7 @@ abstract class WhixpBase {
       presencePriority: priority,
       presenceType: type,
       presenceNick: nick,
+      presencePayloads: payloads,
     );
     return Transport.instance().send(presence);
   }
@@ -333,6 +337,9 @@ abstract class WhixpBase {
 
     /// The connection's priority
     int? presencePriority,
+
+    /// List of payloads to be inserted (e.g., MUC extensions)
+    List<Stanza>? presencePayloads,
   }) {
     final presence = _presence(
       presenceType: presenceType,
@@ -346,6 +353,14 @@ abstract class WhixpBase {
     if (presenceFrom != null && _isComponent) {
       presence.from = _session!.bindJID;
     }
+
+    // Add payloads (e.g., MUC extensions)
+    if (presencePayloads?.isNotEmpty ?? false) {
+      for (final payload in presencePayloads!) {
+        presence.payloads.add(payload);
+      }
+    }
+
     return presence;
   }
 

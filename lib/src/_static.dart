@@ -70,6 +70,12 @@ String get inboxQueryTag => '{erlang-solutions.com:xmpp:inbox:0}inbox';
 String get inboxFinTag => '{erlang-solutions.com:xmpp:inbox:0}fin';
 String get inboxResultTag => '{erlang-solutions.com:xmpp:inbox:0}result';
 
+// MUC (Multi-User Chat) tags
+String get mucTag => '{${WhixpUtils.getNamespace('MUC')}}x';
+String get mucUserTag => '{${WhixpUtils.getNamespace('MUC')}#user}x';
+String get mucOwnerTag => '{${WhixpUtils.getNamespace('MUC')}#owner}query';
+String get mucAdminTag => '{${WhixpUtils.getNamespace('MUC')}#admin}query';
+
 Set<String> get presenceTypes => <String>{
       'subscribe',
       'subscribed',

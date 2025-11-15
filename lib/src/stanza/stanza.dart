@@ -1,6 +1,7 @@
 import 'package:whixp/src/_static.dart';
 import 'package:whixp/src/exception.dart';
 import 'package:whixp/src/plugins/features.dart';
+import 'package:whixp/src/plugins/muc/muc.dart';
 import 'package:whixp/src/plugins/plugins.dart';
 import 'package:whixp/src/plugins/version.dart';
 import 'package:whixp/src/stanza/forwarded.dart';
@@ -72,6 +73,10 @@ abstract class Stanza with Packet {
       return InboxFin.fromXML(node);
     } else if (tag == inboxResultTag) {
       return InboxResult.fromXML(node);
+    } else if (tag == mucTag) {
+      return MucX.fromXML(node);
+    } else if (tag == mucUserTag) {
+      return MucUserX.fromXML(node);
     } else {
       throw WhixpInternalException.stanzaNotFound(
         node.localName,
