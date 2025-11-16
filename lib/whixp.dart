@@ -3,6 +3,7 @@
 library whixp;
 
 export 'src/client.dart';
+export 'src/database/controller.dart';
 export 'src/enums.dart';
 export 'src/exception.dart';
 export 'src/jid/jid.dart';

@@ -63,4 +63,22 @@ class HiveController {
     if (data == null) return null;
     return SMState.fromJson(Map<String, dynamic>.from(_smBox!.get(jid)!));
   }
+
+  /// Clears all unacked stanzas from the storage box.
+  ///
+  /// This should be called when establishing a new session (not resuming)
+  /// or when the user logs out.
+  static Future<void> clearUnackedStanzas() async {
+    await _unackeds?.clear();
+    Log.instance.info('Cleared all unacked stanzas');
+  }
+
+  /// Clears the Stream Management state for a specific JID.
+  static Future<void> clearSMState(String jid) async {
+    await _smBox?.delete(jid);
+    Log.instance.info('Cleared SM state for $jid');
+  }
+
+  /// Gets the count of unacked stanzas.
+  static int get unackedCount => _unackeds?.length ?? 0;
 }

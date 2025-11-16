@@ -1,3 +1,4 @@
+export 'bookmarks/bookmarks.dart';
 export 'carbons/carbons.dart';
 export 'command/command.dart';
 export 'csi.dart';
@@ -13,5 +14,6 @@ export 'muc/muc.dart';
 export 'pubsub/pubsub.dart';
 export 'push/push.dart';
 export 'roster/roster.dart';
+export 'roster/roster_manager.dart';
 export 'rsm/rsm.dart';
 export 'time/time.dart';
