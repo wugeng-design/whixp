@@ -58,6 +58,8 @@ String get adhocCommandTag => '{http://jabber.org/protocol/commands}command';
 String get enableTag => '{urn:xmpp:push:0}enable';
 String get disableTag => '{urn:xmpp:push:0}disable';
 String get delayTag => '{urn:xmpp:delay}delay';
+String get carbonsSentTag => '{urn:xmpp:carbons:2}sent';
+String get carbonsReceivedTag => '{urn:xmpp:carbons:2}received';
 String get stanzaIDTag => '{urn:xmpp:sid:0}stanza-id';
 String get originIDTag => '{urn:xmpp:sid:0}origin-id';
 String get rsmSetTag => '{http://jabber.org/protocol/rsm}set';
@@ -75,6 +77,9 @@ String get mucTag => '{${WhixpUtils.getNamespace('MUC')}}x';
 String get mucUserTag => '{${WhixpUtils.getNamespace('MUC')}#user}x';
 String get mucOwnerTag => '{${WhixpUtils.getNamespace('MUC')}#owner}query';
 String get mucAdminTag => '{${WhixpUtils.getNamespace('MUC')}#admin}query';
+
+// Roster (Contact List) tag
+String get rosterQueryTag => '{jabber:iq:roster}query';
 
 Set<String> get presenceTypes => <String>{
       'subscribe',

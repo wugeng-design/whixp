@@ -1,3 +1,4 @@
+export 'carbons/carbons.dart';
 export 'command/command.dart';
 export 'csi.dart';
 export 'delay/delay.dart';
@@ -11,5 +12,6 @@ export 'markers/markers.dart';
 export 'muc/muc.dart';
 export 'pubsub/pubsub.dart';
 export 'push/push.dart';
+export 'roster/roster.dart';
 export 'rsm/rsm.dart';
 export 'time/time.dart';

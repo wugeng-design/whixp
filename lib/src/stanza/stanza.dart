@@ -51,6 +51,10 @@ abstract class Stanza with Packet {
       return Disable.fromXML(node);
     } else if (tag == delayTag) {
       return DelayStanza.fromXML(node);
+    } else if (tag == carbonsSentTag) {
+      return CarbonsSent.fromXML(node);
+    } else if (tag == carbonsReceivedTag) {
+      return CarbonsReceived.fromXML(node);
     } else if (tag == rsmSetTag) {
       return RSMSet.fromXML(node);
     } else if (tag == mamQueryTag || _isMamTag(tag, 'query')) {
@@ -77,6 +81,8 @@ abstract class Stanza with Packet {
       return MucX.fromXML(node);
     } else if (tag == mucUserTag) {
       return MucUserX.fromXML(node);
+    } else if (tag == rosterQueryTag) {
+      return RosterQuery.fromXML(node);
     } else {
       throw WhixpInternalException.stanzaNotFound(
         node.localName,
