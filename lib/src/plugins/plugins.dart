@@ -35,3 +35,4 @@ export 'sims/sims.dart';
 export 'time/time.dart';
 export 'vcard_update/vcard_update.dart';
 export 'last_activity/last_activity.dart';
+export 'version.dart';
