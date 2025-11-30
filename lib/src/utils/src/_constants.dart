@@ -69,4 +69,10 @@ final _namespace = <String, String>{
   'OOB': "jabber:x:oob",
   // XEP-0363: HTTP File Upload
   'HTTP_UPLOAD': "urn:xmpp:http:upload:0",
+  // XEP-0199: XMPP Ping
+  'PING': "urn:xmpp:ping",
+  // XEP-0115: Entity Capabilities
+  'CAPS': "http://jabber.org/protocol/caps",
+  // XEP-0215: External Service Discovery
+  'EXTDISCO': "urn:xmpp:extdisco:2",
 };

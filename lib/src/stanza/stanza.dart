@@ -145,6 +145,18 @@ abstract class Stanza with Packet {
       return HttpUploadRequest.fromXML(node);
     } else if (tag == httpUploadSlotTag) {
       return HttpUploadSlot.fromXML(node);
+    }
+    // XEP-0199: XMPP Ping
+    else if (tag == pingTag) {
+      return PingStanza.fromXML(node);
+    }
+    // XEP-0115: Entity Capabilities
+    else if (tag == capsTag) {
+      return CapsStanza.fromXML(node);
+    }
+    // XEP-0215: External Service Discovery
+    else if (tag == extDiscoServicesTag) {
+      return ExtDiscoServices.fromXML(node);
     } else {
       throw WhixpInternalException.stanzaNotFound(
         node.localName,

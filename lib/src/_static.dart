@@ -146,6 +146,16 @@ String get httpUploadRequestTag =>
 String get httpUploadSlotTag =>
     '{${WhixpUtils.getNamespace('HTTP_UPLOAD')}}slot';
 
+// XEP-0199: XMPP Ping
+String get pingTag => '{${WhixpUtils.getNamespace('PING')}}ping';
+
+// XEP-0115: Entity Capabilities
+String get capsTag => '{${WhixpUtils.getNamespace('CAPS')}}c';
+
+// XEP-0215: External Service Discovery
+String get extDiscoServicesTag =>
+    '{${WhixpUtils.getNamespace('EXTDISCO')}}services';
+
 Set<String> get presenceTypes => <String>{
       'subscribe',
       'subscribed',

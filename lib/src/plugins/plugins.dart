@@ -1,4 +1,5 @@
 export 'bookmarks/bookmarks.dart';
+export 'caps/caps.dart';
 export 'carbons/carbons.dart';
 export 'chatstates/chatstates.dart';
 export 'command/command.dart';
@@ -7,6 +8,7 @@ export 'csi.dart';
 export 'delay/delay.dart';
 export 'disco/info.dart';
 export 'disco/items.dart';
+export 'extdisco/extdisco.dart';
 export 'form/form.dart';
 export 'hints/hints.dart';
 export 'http_upload/http_upload.dart';
@@ -20,6 +22,7 @@ export 'markers/markers.dart';
 export 'muc/muc.dart';
 export 'omemo/omemo.dart'; // TODO: OMEMO 加密 - 需要实现
 export 'oob/oob.dart';
+export 'ping/ping.dart';
 export 'pubsub/pubsub.dart';
 export 'push/push.dart';
 export 'receipts/receipts.dart';
