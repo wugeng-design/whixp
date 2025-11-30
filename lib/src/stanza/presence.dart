@@ -156,8 +156,14 @@ class Presence extends Stanza with Attributes {
   }
 
   /// Gets the payload of a specific type from the presence stanza.
-  PresenceStanza? get<P extends PresenceStanza>() =>
-      payloads.firstWhere((payload) => payload is P) as PresenceStanza?;
+  ///
+  /// Returns the first payload that matches the type [P], or null if not found.
+  P? get<P extends PresenceStanza>() {
+    for (final payload in payloads) {
+      if (payload is P) return payload;
+    }
+    return null;
+  }
 
   /// Returns the name of the presence stanza.
   @override
