@@ -41,6 +41,23 @@
   - Handle upload errors with `HttpUploadError` (file-too-large, not-allowed, quota)
   - Note: whixp handles XMPP protocol; HTTP PUT upload is application layer responsibility
 
+- **XMPP Ping (XEP-0199)**
+  - Send ping requests with `PingStanza`
+  - Use for connection keep-alive and user reachability checks
+  - Simple IQ-based protocol
+
+- **Entity Capabilities (XEP-0115)**
+  - Advertise capabilities with `CapsStanza` in presence
+  - Parse capabilities with `CapsParser.extractCaps()`
+  - Generate verification strings with `CapsVerifier.generateVerificationString()`
+  - Supports SHA-1 and SHA-256 hash algorithms
+
+- **External Service Discovery (XEP-0215)**
+  - Discover STUN/TURN servers with `ExtDiscoServices`
+  - Parse service responses with `ExtService` (host, port, credentials, etc.)
+  - Filter services with `ExtDiscoManager.filterStunServices()` / `filterTurnServices()`
+  - Useful for Jingle WebRTC connections
+
 ## Enhanced Plugins
 
 - **Chat Markers (XEP-0333)**

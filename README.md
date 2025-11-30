@@ -41,8 +41,11 @@ Below is a visual demonstration showcasing the real-world application of the Whi
 | XEP-0048 | Bookmarks | ✅ |
 | XEP-0066 | Out of Band Data | ✅ |
 | XEP-0085 | Chat State Notifications | ✅ |
+| XEP-0115 | Entity Capabilities | ✅ |
 | XEP-0166 | Jingle | 🚧 Stub |
 | XEP-0184 | Message Delivery Receipts | ✅ |
+| XEP-0199 | XMPP Ping | ✅ |
+| XEP-0215 | External Service Discovery | ✅ |
 | XEP-0280 | Message Carbons | ✅ |
 | XEP-0308 | Last Message Correction | ✅ |
 | XEP-0313 | Message Archive Management (MAM) | ✅ |
@@ -268,6 +271,84 @@ await CarbonsManager.enableCarbonsSafe();
 
 // Disable carbons
 await CarbonsManager.disableCarbonsSafe();
+```
+
+### XMPP Ping (XEP-0199)
+
+Check server/user connectivity:
+
+```dart
+// Ping the server (connection keep-alive)
+final iq = IQ(generateID: true)
+  ..type = 'get'
+  ..to = JabberID('example.com');
+iq.payload = const PingStanza();
+final result = await iq.send();
+// result.type == 'result' means server is alive
+
+// Ping a specific user
+final userPing = IQ(generateID: true)
+  ..type = 'get'
+  ..to = JabberID('user@example.com/resource');
+userPing.payload = const PingStanza();
+```
+
+### Entity Capabilities (XEP-0115)
+
+Advertise and discover capabilities:
+
+```dart
+// Add caps to presence
+final presence = Presence()
+  ..addPayload(CapsStanza(
+    hash: 'sha-1',
+    node: 'https://example.com/client',
+    ver: 'QgayPKawpkPSDYmwT/WM94uAlu0=',
+  ));
+
+// Generate verification string
+final ver = CapsVerifier.generateVerificationString(
+  identities: [
+    CapsIdentity(category: 'client', type: 'pc', name: 'MyClient'),
+  ],
+  features: ['http://jabber.org/protocol/disco#info', 'urn:xmpp:ping'],
+);
+
+// Parse caps from presence
+final caps = CapsParser.extractCaps(presenceElement);
+if (caps != null) {
+  print('Disco node: ${caps.discoNode}');
+}
+```
+
+### External Service Discovery (XEP-0215)
+
+Discover STUN/TURN servers:
+
+```dart
+// Request all external services
+final iq = IQ(generateID: true)
+  ..type = 'get'
+  ..to = JabberID('example.com');
+iq.payload = ExtDiscoServices();
+final result = await iq.send();
+
+if (result.payload is ExtDiscoServices) {
+  final services = result.payload as ExtDiscoServices;
+
+  // Get STUN servers
+  final stunServers = ExtDiscoManager.filterStunServices(services.services);
+  for (final stun in stunServers) {
+    print('STUN: ${stun.host}:${stun.port}');
+  }
+
+  // Get TURN servers (with credentials)
+  final turnServers = ExtDiscoManager.filterTurnServices(services.services);
+  for (final turn in turnServers) {
+    print('TURN: ${turn.host}:${turn.port}');
+    print('  Username: ${turn.username}');
+  }
+}
 ```
 
 ### HTTP File Upload (XEP-0363)
