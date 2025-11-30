@@ -1,3 +1,92 @@
+# 2.2.0
+
+## New Messaging Plugins
+
+- **Chat State Notifications (XEP-0085)**
+  - Send typing indicators: `composing`, `paused`, `active`, `inactive`, `gone`
+  - Parse incoming chat states with `ChatStateParser`
+
+- **Message Delivery Receipts (XEP-0184)**
+  - Request delivery receipts with `requestReceipt`
+  - Send receipt acknowledgments with `makeReceived()`
+  - Parse receipts with `ReceiptParser`
+
+- **Message Processing Hints (XEP-0334)**
+  - Control message handling: `no-store`, `no-permanent-store`, `no-copy`, `store`
+  - Parse hints with `HintParser`
+
+- **Last Message Correction (XEP-0308)**
+  - Correct previously sent messages with `makeCorrection()`
+  - Detect corrections with `CorrectionParser`
+
+- **Message Replies (XEP-0461)**
+  - Reply to specific messages with `makeReply()`
+  - Extract reply info with `ReplyParser`
+
+- **Message Retraction (XEP-0424)**
+  - Retract/delete messages with `makeRetraction()`
+  - Detect retractions with `RetractionParser`
+
+- **Out of Band Data (XEP-0066)**
+  - Share URLs/files with `makeOob()`
+  - Parse OOB data with `OobStanza.fromXML()`
+
+- **Stateless Inline Media Sharing (XEP-0385)**
+  - Share rich media with metadata (filename, size, dimensions, thumbnails)
+  - Parse media with `SimsStanza.fromXML()`
+
+## Enhanced Plugins
+
+- **Chat Markers (XEP-0333)**
+  - Added `MarkerStanza.fromXML()` for parsing incoming markers
+  - Added `MarkerParser` utility class with `extractMarker()`, `isMarkable()`
+
+- **MUC Admin Operations (XEP-0045)**
+  - Added `MucPermissionValidator` for role/affiliation permission checks
+  - Added `MucAdminQuery` with helper methods: `createKickIQ()`, `createBanIQ()`, `createChangeAffiliationIQ()`, `createChangeRoleIQ()`, `createGrantVoiceIQ()`, `createRevokeVoiceIQ()`, `createGrantModeratorIQ()`, `createRevokeModeratorIQ()`
+  - Added `MucOwnerQuery` with `createDestroyRoomIQ()`
+
+- **Roster Management**
+  - Added `RosterManager` with safe error handling methods
+  - Added roster versioning support (XEP-0237)
+  - New methods: `getRosterSafe()`, `getRosterWithVersionCheckSafe()`, `addContactAndSubscribe()`
+
+- **Bookmarks (XEP-0048)**
+  - Added `BookmarksManager` with safe error handling
+  - New methods: `getBookmarksSafe()`, `saveBookmarksSafe()`
+
+- **Message Carbons (XEP-0280)**
+  - Added `CarbonsManager` with safe error handling
+  - New methods: `enableCarbonsSafe()`, `disableCarbonsSafe()`
+
+## Core Improvements
+
+- **Handler Lifecycle Management**
+  - Added `onRegister`/`onUnregister` callbacks to `Handler`
+  - Added `isRegistered` state tracking
+  - Router now properly triggers lifecycle callbacks
+  - Fixed: All matching handlers now receive packets (not just the first match)
+
+- **Stanza Parsing**
+  - Added `payloadFromXML()` support for all new stanza types
+  - Cleaned up redundant imports in stanza.dart
+
+## Interface Stubs (TODO)
+
+- **Jingle (XEP-0166)** - Interface definitions for audio/video calls and file transfer
+- **OMEMO (XEP-0384)** - Interface definitions for end-to-end encryption
+
+These are placeholder interfaces for future implementation.
+
+## Bug Fixes
+
+- Fixed type errors in `RosterManager.getRosterWithVersionCheckSafe()`
+- Fixed MAM query FORM_TYPE field missing var attribute
+- Fixed MAM 1.0/2.0 result/query/fin/metadata element parsing
+- Fixed STARTTLS negotiation issues
+
+---
+
 # 2.1.3
 
 - **MongooseIM**
