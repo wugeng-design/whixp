@@ -269,12 +269,12 @@ class MucAdminQuery extends IQStanza {
   @override
   String get tag => mucAdminTag;
 
-  /// Creates an IQ element for kicking a user from a room.
+  /// Creates an IQ stanza for kicking a user from a room.
   ///
   /// [roomJid] The JID of the room.
   /// [nick] The nickname of the user to kick.
   /// [reason] Optional reason for kicking.
-  static xml.XmlElement createKickIQ({
+  static IQ createKickIQ({
     required String roomJid,
     required String nick,
     String? reason,
@@ -285,12 +285,12 @@ class MucAdminQuery extends IQStanza {
     );
   }
 
-  /// Creates an IQ element for banning a user from a room.
+  /// Creates an IQ stanza for banning a user from a room.
   ///
   /// [roomJid] The JID of the room.
   /// [userJid] The bare JID of the user to ban.
   /// [reason] Optional reason for banning.
-  static xml.XmlElement createBanIQ({
+  static IQ createBanIQ({
     required String roomJid,
     required String userJid,
     String? reason,
@@ -301,13 +301,13 @@ class MucAdminQuery extends IQStanza {
     );
   }
 
-  /// Creates an IQ element for changing a user's affiliation.
+  /// Creates an IQ stanza for changing a user's affiliation.
   ///
   /// [roomJid] The JID of the room.
   /// [userJid] The bare JID of the user.
   /// [affiliation] The new affiliation.
   /// [reason] Optional reason for the change.
-  static xml.XmlElement createChangeAffiliationIQ({
+  static IQ createChangeAffiliationIQ({
     required String roomJid,
     required String userJid,
     required MucAffiliation affiliation,
@@ -319,13 +319,13 @@ class MucAdminQuery extends IQStanza {
     );
   }
 
-  /// Creates an IQ element for changing a user's role.
+  /// Creates an IQ stanza for changing a user's role.
   ///
   /// [roomJid] The JID of the room.
   /// [nick] The nickname of the user.
   /// [role] The new role.
   /// [reason] Optional reason for the change.
-  static xml.XmlElement createChangeRoleIQ({
+  static IQ createChangeRoleIQ({
     required String roomJid,
     required String nick,
     required MucRole role,
@@ -337,11 +337,11 @@ class MucAdminQuery extends IQStanza {
     );
   }
 
-  /// Creates an IQ element for granting voice to a user.
+  /// Creates an IQ stanza for granting voice to a user.
   ///
   /// [roomJid] The JID of the room.
   /// [nick] The nickname of the user.
-  static xml.XmlElement createGrantVoiceIQ({
+  static IQ createGrantVoiceIQ({
     required String roomJid,
     required String nick,
   }) {
@@ -352,11 +352,11 @@ class MucAdminQuery extends IQStanza {
     );
   }
 
-  /// Creates an IQ element for revoking voice from a user.
+  /// Creates an IQ stanza for revoking voice from a user.
   ///
   /// [roomJid] The JID of the room.
   /// [nick] The nickname of the user.
-  static xml.XmlElement createRevokeVoiceIQ({
+  static IQ createRevokeVoiceIQ({
     required String roomJid,
     required String nick,
   }) {
@@ -367,11 +367,11 @@ class MucAdminQuery extends IQStanza {
     );
   }
 
-  /// Creates an IQ element for granting moderator status.
+  /// Creates an IQ stanza for granting moderator status.
   ///
   /// [roomJid] The JID of the room.
   /// [nick] The nickname of the user.
-  static xml.XmlElement createGrantModeratorIQ({
+  static IQ createGrantModeratorIQ({
     required String roomJid,
     required String nick,
   }) {
@@ -382,11 +382,11 @@ class MucAdminQuery extends IQStanza {
     );
   }
 
-  /// Creates an IQ element for revoking moderator status.
+  /// Creates an IQ stanza for revoking moderator status.
   ///
   /// [roomJid] The JID of the room.
   /// [nick] The nickname of the user.
-  static xml.XmlElement createRevokeModeratorIQ({
+  static IQ createRevokeModeratorIQ({
     required String roomJid,
     required String nick,
   }) {
@@ -397,39 +397,16 @@ class MucAdminQuery extends IQStanza {
     );
   }
 
-  static xml.XmlElement _buildAdminIQ({
+  /// Builds an IQ stanza with MucAdminQuery payload.
+  static IQ _buildAdminIQ({
     required String roomJid,
     required MucItem item,
   }) {
-    final builder = WhixpUtils.makeGenerator();
-
-    builder.element(
-      'iq',
-      attributes: {
-        'type': 'set',
-        'to': roomJid,
-        'id': WhixpUtils.generateUniqueID(),
-      },
-      nest: () {
-        builder.element(
-          'query',
-          attributes: {'xmlns': Muc.adminNamespace},
-          nest: () {
-            builder.element(
-              'item',
-              attributes: item.toAttributes(),
-              nest: () {
-                if (item.reason?.isNotEmpty ?? false) {
-                  builder.element('reason', nest: () => builder.text(item.reason!));
-                }
-              },
-            );
-          },
-        );
-      },
-    );
-
-    return builder.buildDocument().rootElement;
+    final iq = IQ(generateID: true)
+      ..type = 'set'
+      ..to = JabberID(roomJid)
+      ..payload = MucAdminQuery(items: [item]);
+    return iq;
   }
 }
 
@@ -488,48 +465,22 @@ class MucOwnerQuery extends IQStanza {
   @override
   String get tag => mucOwnerTag;
 
-  /// Creates an IQ element for destroying a room.
+  /// Creates an IQ stanza for destroying a room.
   ///
   /// [roomJid] The JID of the room to destroy.
   /// [alternateRoomJid] Optional JID of an alternate room to redirect users.
   /// [reason] Optional reason for destruction.
-  static xml.XmlElement createDestroyRoomIQ({
+  static IQ createDestroyRoomIQ({
     required String roomJid,
     String? alternateRoomJid,
     String? reason,
   }) {
-    final builder = WhixpUtils.makeGenerator();
-
-    builder.element(
-      'iq',
-      attributes: {
-        'type': 'set',
-        'to': roomJid,
-        'id': WhixpUtils.generateUniqueID(),
-      },
-      nest: () {
-        builder.element(
-          'query',
-          attributes: {'xmlns': Muc.ownerNamespace},
-          nest: () {
-            final destroyAttrs = <String, String>{};
-            if (alternateRoomJid != null) {
-              destroyAttrs['jid'] = alternateRoomJid;
-            }
-            builder.element(
-              'destroy',
-              attributes: destroyAttrs,
-              nest: () {
-                if (reason?.isNotEmpty ?? false) {
-                  builder.element('reason', nest: () => builder.text(reason!));
-                }
-              },
-            );
-          },
-        );
-      },
-    );
-
-    return builder.buildDocument().rootElement;
+    final iq = IQ(generateID: true)
+      ..type = 'set'
+      ..to = JabberID(roomJid)
+      ..payload = MucOwnerQuery(
+        destroy: MucDestroy(jid: alternateRoomJid, reason: reason),
+      );
+    return iq;
   }
 }
