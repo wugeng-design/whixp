@@ -1,5 +1,6 @@
 import 'dart:async' as async;
 
+import 'package:whixp/src/log/log.dart';
 import 'package:whixp/src/stanza/iq.dart';
 import 'package:whixp/src/stanza/stanza.dart';
 import 'package:whixp/src/utils/utils.dart';
@@ -7,6 +8,26 @@ import 'package:whixp/src/utils/utils.dart';
 import 'package:xml/xml.dart' as xml;
 
 part 'stanza.dart';
+
+/// Carbons 操作结果
+class CarbonsResult {
+  const CarbonsResult._({
+    required this.success,
+    this.error,
+  });
+
+  /// 成功结果
+  static const ok = CarbonsResult._(success: true);
+
+  /// 失败结果
+  factory CarbonsResult.fail(String error) => CarbonsResult._(success: false, error: error);
+
+  /// 操作是否成功
+  final bool success;
+
+  /// 失败时的错误信息
+  final String? error;
+}
 
 /// Message Carbons (XEP-0280)
 ///
@@ -21,8 +42,41 @@ class Carbons {
   static const String namespace = 'urn:xmpp:carbons:2';
   static const String forwardedNamespace = 'urn:xmpp:forward:0';
 
+  /// Enables message carbons for the current session with error handling.
+  ///
+  /// Returns a [CarbonsResult] indicating success or failure.
+  static async.Future<CarbonsResult> enableSafe() async {
+    try {
+      final iq = IQ(generateID: true)
+        ..type = 'set'
+        ..payload = const CarbonsEnable();
+
+      final result = await iq.send();
+
+      if (result.type == 'error') {
+        final errorMsg = 'Server returned error when enabling carbons';
+        Log.instance.warning('Carbons: $errorMsg');
+        return CarbonsResult.fail(errorMsg);
+      }
+
+      if (result.type == 'result') {
+        Log.instance.info('Carbons: Message carbons enabled successfully');
+        return CarbonsResult.ok;
+      }
+
+      final errorMsg = 'Unexpected response type: ${result.type}';
+      Log.instance.warning('Carbons: $errorMsg');
+      return CarbonsResult.fail(errorMsg);
+    } catch (e) {
+      final errorMsg = 'Failed to enable carbons: $e';
+      Log.instance.error('Carbons: $errorMsg');
+      return CarbonsResult.fail(errorMsg);
+    }
+  }
+
   /// Enables message carbons for the current session.
   ///
+  /// @deprecated Use [enableSafe] for better error handling.
   /// Returns the IQ result from the server.
   static async.Future<IQ> enable() async {
     final iq = IQ(generateID: true)
@@ -32,8 +86,41 @@ class Carbons {
     return await iq.send();
   }
 
+  /// Disables message carbons for the current session with error handling.
+  ///
+  /// Returns a [CarbonsResult] indicating success or failure.
+  static async.Future<CarbonsResult> disableSafe() async {
+    try {
+      final iq = IQ(generateID: true)
+        ..type = 'set'
+        ..payload = const CarbonsDisable();
+
+      final result = await iq.send();
+
+      if (result.type == 'error') {
+        final errorMsg = 'Server returned error when disabling carbons';
+        Log.instance.warning('Carbons: $errorMsg');
+        return CarbonsResult.fail(errorMsg);
+      }
+
+      if (result.type == 'result') {
+        Log.instance.info('Carbons: Message carbons disabled successfully');
+        return CarbonsResult.ok;
+      }
+
+      final errorMsg = 'Unexpected response type: ${result.type}';
+      Log.instance.warning('Carbons: $errorMsg');
+      return CarbonsResult.fail(errorMsg);
+    } catch (e) {
+      final errorMsg = 'Failed to disable carbons: $e';
+      Log.instance.error('Carbons: $errorMsg');
+      return CarbonsResult.fail(errorMsg);
+    }
+  }
+
   /// Disables message carbons for the current session.
   ///
+  /// @deprecated Use [disableSafe] for better error handling.
   /// Returns the IQ result from the server.
   static async.Future<IQ> disable() async {
     final iq = IQ(generateID: true)

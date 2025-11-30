@@ -4,9 +4,10 @@ import 'package:whixp/src/utils/utils.dart';
 
 import 'package:xml/xml.dart' as xml;
 
-part 'stanza.dart';
+part 'admin.dart';
 part 'affiliation.dart';
 part 'role.dart';
+part 'stanza.dart';
 
 /// Multi-User Chat (MUC) plugin for XMPP.
 ///

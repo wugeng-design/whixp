@@ -1,9 +1,34 @@
 import 'dart:async' as async;
 
+import 'package:whixp/src/log/log.dart';
 import 'package:whixp/src/stanza/iq.dart';
 import 'package:whixp/src/stanza/stanza.dart';
 
 import 'package:xml/xml.dart' as xml;
+
+/// 书签操作结果
+class BookmarkResult<T> {
+  const BookmarkResult._({
+    required this.success,
+    this.data,
+    this.error,
+  });
+
+  /// 成功结果
+  factory BookmarkResult.ok(T data) => BookmarkResult._(success: true, data: data);
+
+  /// 失败结果
+  factory BookmarkResult.fail(String error) => BookmarkResult._(success: false, error: error);
+
+  /// 操作是否成功
+  final bool success;
+
+  /// 成功时的数据
+  final T? data;
+
+  /// 失败时的错误信息
+  final String? error;
+}
 
 /// Private Storage Query tag for registration
 const String privateStorageQueryTag = '{jabber:iq:private}query';
@@ -37,43 +62,97 @@ class BookmarksManager {
   }
 
   /// Retrieves all bookmarks from the server.
-  static async.Future<List<ConferenceBookmark>> getBookmarks() async {
-    final iq = IQ(generateID: true)
-      ..type = 'get'
-      ..payload = PrivateStorageQuery();
+  ///
+  /// Returns a [BookmarkResult] containing the list of bookmarks on success,
+  /// or an error message on failure.
+  static async.Future<BookmarkResult<List<ConferenceBookmark>>> getBookmarksSafe() async {
+    try {
+      final iq = IQ(generateID: true)
+        ..type = 'get'
+        ..payload = PrivateStorageQuery();
 
-    final result = await iq.send();
+      final result = await iq.send();
 
-    if (result.type != 'result') {
-      return [];
-    }
+      if (result.type == 'error') {
+        final errorMsg = 'Server returned error for bookmarks query';
+        Log.instance.warning('BookmarksManager: $errorMsg');
+        return BookmarkResult.fail(errorMsg);
+      }
 
-    final bookmarks = <ConferenceBookmark>[];
+      if (result.type != 'result') {
+        final errorMsg = 'Unexpected response type: ${result.type}';
+        Log.instance.warning('BookmarksManager: $errorMsg');
+        return BookmarkResult.fail(errorMsg);
+      }
 
-    // Parse the result XML
-    final xmlElement = result.toXML();
-    final queryElements = xmlElement.findAllElements('query');
+      final bookmarks = <ConferenceBookmark>[];
 
-    for (final query in queryElements) {
-      if (query.getAttribute('xmlns') == privateNamespace) {
-        final storageElements = query.findAllElements('storage');
-        for (final storage in storageElements) {
-          if (storage.getAttribute('xmlns') == bookmarkNamespace) {
-            final conferenceElements = storage.findAllElements('conference');
-            for (final conf in conferenceElements) {
-              bookmarks.add(ConferenceBookmark.fromXML(conf));
+      // Parse the result XML
+      final xmlElement = result.toXML();
+      final queryElements = xmlElement.findAllElements('query');
+
+      for (final query in queryElements) {
+        if (query.getAttribute('xmlns') == privateNamespace) {
+          final storageElements = query.findAllElements('storage');
+          for (final storage in storageElements) {
+            if (storage.getAttribute('xmlns') == bookmarkNamespace) {
+              final conferenceElements = storage.findAllElements('conference');
+              for (final conf in conferenceElements) {
+                bookmarks.add(ConferenceBookmark.fromXML(conf));
+              }
             }
           }
         }
       }
-    }
 
-    return bookmarks;
+      return BookmarkResult.ok(bookmarks);
+    } catch (e) {
+      final errorMsg = 'Failed to get bookmarks: $e';
+      Log.instance.error('BookmarksManager: $errorMsg');
+      return BookmarkResult.fail(errorMsg);
+    }
+  }
+
+  /// Retrieves all bookmarks from the server.
+  ///
+  /// @deprecated Use [getBookmarksSafe] for better error handling.
+  /// This method returns empty list on error for backward compatibility.
+  static async.Future<List<ConferenceBookmark>> getBookmarks() async {
+    final result = await getBookmarksSafe();
+    return result.data ?? [];
+  }
+
+  /// Saves bookmarks to the server with error handling.
+  ///
+  /// This replaces all existing bookmarks with the provided list.
+  /// Returns a [BookmarkResult] indicating success or failure.
+  static async.Future<BookmarkResult<IQ>> setBookmarksSafe(
+    List<ConferenceBookmark> bookmarks,
+  ) async {
+    try {
+      final iq = IQ(generateID: true)
+        ..type = 'set'
+        ..payload = PrivateStorageQuery(bookmarks: bookmarks);
+
+      final result = await iq.send();
+
+      if (result.type == 'error') {
+        final errorMsg = 'Server returned error when saving bookmarks';
+        Log.instance.warning('BookmarksManager: $errorMsg');
+        return BookmarkResult.fail(errorMsg);
+      }
+
+      return BookmarkResult.ok(result);
+    } catch (e) {
+      final errorMsg = 'Failed to save bookmarks: $e';
+      Log.instance.error('BookmarksManager: $errorMsg');
+      return BookmarkResult.fail(errorMsg);
+    }
   }
 
   /// Saves bookmarks to the server.
   ///
-  /// This replaces all existing bookmarks with the provided list.
+  /// @deprecated Use [setBookmarksSafe] for better error handling.
   static async.Future<IQ> setBookmarks(
     List<ConferenceBookmark> bookmarks,
   ) async {
@@ -84,9 +163,31 @@ class BookmarksManager {
     return await iq.send();
   }
 
-  /// Adds a single bookmark to the server.
+  /// Adds a single bookmark to the server with error handling.
   ///
   /// This retrieves existing bookmarks, adds the new one, and saves back.
+  /// Returns a [BookmarkResult] indicating success or failure.
+  static async.Future<BookmarkResult<IQ>> addBookmarkSafe(ConferenceBookmark bookmark) async {
+    final getResult = await getBookmarksSafe();
+    if (!getResult.success) {
+      return BookmarkResult.fail('Failed to get existing bookmarks: ${getResult.error}');
+    }
+
+    final existing = getResult.data!;
+
+    // Remove any existing bookmark for the same JID (compare bare JID)
+    final bookmarkBare = _toBareJid(bookmark.jid);
+    existing.removeWhere((b) => _toBareJid(b.jid) == bookmarkBare);
+
+    // Add the new bookmark
+    existing.add(bookmark);
+
+    return await setBookmarksSafe(existing);
+  }
+
+  /// Adds a single bookmark to the server.
+  ///
+  /// @deprecated Use [addBookmarkSafe] for better error handling.
   static async.Future<IQ> addBookmark(ConferenceBookmark bookmark) async {
     final existing = await getBookmarks();
 
@@ -100,7 +201,25 @@ class BookmarksManager {
     return await setBookmarks(existing);
   }
 
+  /// Removes a bookmark by JID with error handling.
+  ///
+  /// Returns a [BookmarkResult] indicating success or failure.
+  static async.Future<BookmarkResult<IQ>> removeBookmarkSafe(String jid) async {
+    final getResult = await getBookmarksSafe();
+    if (!getResult.success) {
+      return BookmarkResult.fail('Failed to get existing bookmarks: ${getResult.error}');
+    }
+
+    final existing = getResult.data!;
+    final bareJid = _toBareJid(jid);
+    existing.removeWhere((b) => _toBareJid(b.jid) == bareJid);
+
+    return await setBookmarksSafe(existing);
+  }
+
   /// Removes a bookmark by JID.
+  ///
+  /// @deprecated Use [removeBookmarkSafe] for better error handling.
   static async.Future<IQ> removeBookmark(String jid) async {
     final existing = await getBookmarks();
 
@@ -243,6 +362,7 @@ class PrivateStorageQuery extends IQStanza {
 
   @override
   xml.XmlElement toXML() {
+    // P1-2 修复：使用 XmlBuilder 正确构建 XML，避免字符串拼接导致的 XML 注入风险
     final builder = xml.XmlBuilder();
     builder.element(
       'query',
@@ -251,16 +371,35 @@ class PrivateStorageQuery extends IQStanza {
         BookmarksManager.privateNamespace: null, // 默认命名空间
       },
       nest: () {
-        // 手动构建 storage 元素，因为它有不同的命名空间
-        // 使用 xml() 方法直接插入 XML 字符串
-        final storageXml = StringBuffer('<storage xmlns="${BookmarksManager.bookmarkNamespace}">');
-        if (bookmarks != null) {
-          for (final bookmark in bookmarks!) {
-            storageXml.write(bookmark.toXML().toXmlString());
-          }
-        }
-        storageXml.write('</storage>');
-        builder.xml(storageXml.toString());
+        // P1-2 修复：使用 XmlBuilder 安全构建 storage 元素
+        builder.element(
+          'storage',
+          namespace: BookmarksManager.bookmarkNamespace,
+          namespaces: {
+            BookmarksManager.bookmarkNamespace: null,
+          },
+          nest: () {
+            if (bookmarks != null) {
+              for (final bookmark in bookmarks!) {
+                // P1-2 修复：使用 XmlBuilder 构建 conference 元素，自动转义特殊字符
+                builder.element('conference', nest: () {
+                  // 属性值会自动被 XmlBuilder 转义
+                  builder.attribute('jid', bookmark.jid);
+                  if (bookmark.name != null) {
+                    builder.attribute('name', bookmark.name!);
+                  }
+                  builder.attribute('autojoin', bookmark.autojoin ? 'true' : 'false');
+                  if (bookmark.nick != null) {
+                    builder.element('nick', nest: bookmark.nick);
+                  }
+                  if (bookmark.password != null) {
+                    builder.element('password', nest: bookmark.password);
+                  }
+                });
+              }
+            }
+          },
+        );
       },
     );
     return builder.buildDocument().rootElement;
