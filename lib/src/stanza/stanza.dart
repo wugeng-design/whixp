@@ -2,7 +2,6 @@ import 'package:whixp/src/_static.dart';
 import 'package:whixp/src/exception.dart';
 import 'package:whixp/src/plugins/features.dart';
 import 'package:whixp/src/plugins/plugins.dart';
-import 'package:whixp/src/plugins/version.dart';
 import 'package:whixp/src/stanza/forwarded.dart';
 import 'package:whixp/src/stanza/mixins.dart';
 import 'package:whixp/src/utils/utils.dart';
