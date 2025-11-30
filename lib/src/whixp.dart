@@ -177,6 +177,7 @@ abstract class WhixpBase {
         Handler('Presence', _handlePresence)..packet('presence'),
       )
       ..registerHandler(Handler('IM', _handleMessage)..packet('message'))
+      ..registerHandler(Handler('IQ', _handleIQ)..packet('iq'))
       ..registerHandler(
         Handler('Stream Error', _handleStreamError)..packet('stream_error'),
       );
@@ -499,6 +500,17 @@ abstract class WhixpBase {
     if (presenceTypes.contains(type)) {
       transport.emit<Presence>('changed_subscription', data: packet);
     }
+  }
+
+  /// Handles the IQ packet by emitting the 'iq' event.
+  ///
+  /// This allows external handlers registered via [addEventHandler] to receive
+  /// IQ stanzas (both requests and responses).
+  ///
+  /// [packet] is the incoming IQ packet.
+  void _handleIQ(Packet packet) {
+    if (packet is! IQ) return;
+    transport.emit<IQ>('iq', data: packet);
   }
 
   /// Adds a custom [event] [handler] which will be executed whenever its event

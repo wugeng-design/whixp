@@ -107,53 +107,62 @@ class Whixp extends WhixpBase {
     registerFeature(
       'starttls',
       (_) async {
-        // 修复：如果 STARTTLS 已经完成，不再处理
+        // P1-1 修复：如果 STARTTLS 已经完成，不再处理
         if (StreamFeatures.supported.contains('starttls')) {
           return false; // 返回 false 表示不处理此 feature
         }
-        
-        // 修复：正确的 STARTTLS 流程
+
+        // P1-1 修复：正确的 STARTTLS 流程
         // 1. 发送 <starttls/> 请求给服务器
         transport.send(const StartTLS());
-        
+
         // 2. 等待服务器 <proceed/> 响应，然后升级连接
         // 使用 Completer 来等待 proceed 响应
         final proceedCompleter = async.Completer<bool>();
-        bool proceedHandlerRegistered = false;
-        
-        // 注册 handler 监听 <proceed/> 响应
-        if (!proceedHandlerRegistered) {
-          proceedHandlerRegistered = true;
-          transport.registerHandler(
-            Handler('TLS Proceed Handler', (packet) async {
-              // 检查是否是 TLSProceed 类型的包
-              if (packet is TLSProceed) {
-                if (!proceedCompleter.isCompleted) {
-                  proceedCompleter.complete(true);
-                }
-                transport.removeHandler('TLS Proceed Handler');
-              }
-            })..packet('proceed'),
-          );
+        const handlerName = 'TLS Proceed Handler';
+
+        // P1-1 修复：使用 Timer 确保超时清理，避免内存泄漏
+        async.Timer? timeoutTimer;
+
+        void cleanup() {
+          timeoutTimer?.cancel();
+          timeoutTimer = null;
+          transport.removeHandler(handlerName);
         }
-        
-        // 等待 proceed 响应（最多5秒）
+
+        // 注册 handler 监听 <proceed/> 响应
+        transport.registerHandler(
+          Handler(handlerName, (packet) async {
+            // 检查是否是 TLSProceed 类型的包
+            if (packet is TLSProceed) {
+              if (!proceedCompleter.isCompleted) {
+                proceedCompleter.complete(true);
+              }
+            }
+          })..packet('proceed'),
+        );
+
+        // P1-1 修复：设置超时 Timer，确保 Completer 在超时时被 complete
+        timeoutTimer = async.Timer(const Duration(seconds: 5), () {
+          if (!proceedCompleter.isCompleted) {
+            proceedCompleter.completeError(
+              async.TimeoutException('等待 <proceed/> 响应超时', const Duration(seconds: 5)),
+            );
+          }
+        });
+
+        // 等待 proceed 响应
         try {
-          await proceedCompleter.future.timeout(
-            const Duration(seconds: 5),
-            onTimeout: () {
-              throw Exception('等待 <proceed/> 响应超时');
-            },
-          );
-          
+          await proceedCompleter.future;
+
           // 3. 收到 proceed 后，升级连接
           await transport.connection.startTLS();
           // 标记 STARTTLS 已完成，避免在 stream 重启后再次尝试
           StreamFeatures.supported.add('starttls');
           return true; // 返回 true 表示 feature 已处理，不会再次调用
-        } catch (e) {
-          transport.removeHandler('TLS Proceed Handler');
-          rethrow;
+        } finally {
+          // P1-1 修复：确保在任何情况下都清理资源
+          cleanup();
         }
       },
       order: 10,
