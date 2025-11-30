@@ -139,6 +139,12 @@ abstract class Stanza with Packet {
     // XEP-0372: References / XEP-0385: SIMS
     else if (tag == simsReferenceTag) {
       return SimsStanza.fromXML(node);
+    }
+    // XEP-0363: HTTP File Upload
+    else if (tag == httpUploadRequestTag) {
+      return HttpUploadRequest.fromXML(node);
+    } else if (tag == httpUploadSlotTag) {
+      return HttpUploadSlot.fromXML(node);
     } else {
       throw WhixpInternalException.stanzaNotFound(
         node.localName,

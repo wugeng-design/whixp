@@ -9,6 +9,7 @@ export 'disco/info.dart';
 export 'disco/items.dart';
 export 'form/form.dart';
 export 'hints/hints.dart';
+export 'http_upload/http_upload.dart';
 export 'id/id.dart';
 export 'inbox/inbox.dart';
 // TODO: OMEMO 端到端加密 - 需要实现

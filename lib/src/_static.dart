@@ -140,6 +140,12 @@ String get oobTag => '{${WhixpUtils.getNamespace('OOB')}}x';
 // XEP-0372: References / XEP-0385: SIMS
 String get simsReferenceTag => '{urn:xmpp:reference:0}reference';
 
+// XEP-0363: HTTP File Upload
+String get httpUploadRequestTag =>
+    '{${WhixpUtils.getNamespace('HTTP_UPLOAD')}}request';
+String get httpUploadSlotTag =>
+    '{${WhixpUtils.getNamespace('HTTP_UPLOAD')}}slot';
+
 Set<String> get presenceTypes => <String>{
       'subscribe',
       'subscribed',
