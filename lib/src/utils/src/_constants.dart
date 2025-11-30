@@ -49,9 +49,24 @@ final _namespace = <String, String>{
   'STARTTLS': "urn:ietf:params:xml:ns:xmpp-tls",
   'SESSION': "urn:ietf:params:xml:ns:xmpp-session",
   'MARKERS': "urn:xmpp:chat-markers:0",
+  'RECEIPTS': "urn:xmpp:receipts",
+  'CHATSTATES': "http://jabber.org/protocol/chatstates",
+  'HINTS': "urn:xmpp:hints",
   'VER': "urn:xmpp:features:rosterver",
   'VERSION': "jabber:iq:version",
   'STANZAS': "urn:ietf:params:xml:ns:xmpp-stanzas",
   'XML': "http://www.w3.org/XML/1998/namespace",
   'INBOX': "erlang-solutions.com:xmpp:inbox:0",
+  // XEP-0461: Message Replies
+  'REPLIES': "urn:xmpp:reply:0",
+  // XEP-0308: Last Message Correction
+  'CORRECTIONS': "urn:xmpp:message-correct:0",
+  // XEP-0424: Message Retraction
+  'RETRACT': "urn:xmpp:message-retract:1",
+  // XEP-0428: Fallback Indication
+  'FALLBACK': "urn:xmpp:fallback:0",
+  // XEP-0066: Out of Band Data
+  'OOB': "jabber:x:oob",
+  // XEP-0363: HTTP File Upload
+  'HTTP_UPLOAD': "urn:xmpp:http:upload:0",
 };
