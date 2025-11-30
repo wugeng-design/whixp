@@ -71,8 +71,6 @@ class OmemoBundle {
   // - Signed Pre Key (签名预密钥)
   // - Pre Keys (一次性预密钥列表)
 
-  OmemoBundle._();
-
   /// TODO: 从 XML 解析 Bundle
   factory OmemoBundle.fromXml(dynamic xml) {
     throw UnimplementedError(
