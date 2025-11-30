@@ -30,28 +30,66 @@ class Router {
   }
 
   /// Adds a [handler] to the list of registered handlers.
+  ///
+  /// P2-2 修复：在添加时调用 notifyRegistered 回调
   static void addHandler(Handler handler) {
     final found = _handlers.indexWhere((hndlr) => hndlr.name == handler.name);
-    if (found == -1) return _handlers.add(handler);
+    if (found == -1) {
+      _handlers.add(handler);
+      // P2-2 修复：触发注册回调
+      handler.notifyRegistered();
+      return;
+    }
+    // 替换已存在的 handler 时，先触发旧 handler 的注销回调
+    final oldHandler = _handlers[found];
+    oldHandler.notifyUnregistered();
     _handlers[found] = handler;
+    // P2-2 修复：触发新 handler 的注册回调
+    handler.notifyRegistered();
   }
 
   /// Removes a [handler] from the registered handlers list.
-  static void removeHandler(String name) =>
-      _handlers.removeWhere((handler) => handler.name == name);
+  ///
+  /// P2-2 修复：在移除时调用 notifyUnregistered 回调
+  static void removeHandler(String name) {
+    final index = _handlers.indexWhere((handler) => handler.name == name);
+    if (index != -1) {
+      final handler = _handlers[index];
+      // P2-2 修复：触发注销回调
+      handler.notifyUnregistered();
+      _handlers.removeAt(index);
+    }
+  }
 
-  /// Clears all registerd route handlers.
-  static void clearHandlers() => _handlers.clear();
+  /// Clears all registered route handlers.
+  ///
+  /// P2-2 修复：清除前触发所有 handler 的注销回调
+  static void clearHandlers() {
+    for (final handler in _handlers) {
+      handler.notifyUnregistered();
+    }
+    _handlers.clear();
+  }
 
   /// Matches the incoming [packet] with registered handlers.
   ///
-  /// Returns `true` if a matching handler is found, otherwise `false`.
+  /// Returns `true` if at least one matching handler is found, otherwise `false`.
+  ///
+  /// Note: All matching handlers will be called, not just the first one.
+  /// This allows both internal handlers (like IQ.send callbacks) and
+  /// external event handlers to receive the same packet.
+  ///
+  /// Note: We iterate over a copy of the handlers list to avoid concurrent
+  /// modification errors when a handler callback removes itself from the list.
   static bool _match(Packet packet) {
-    for (final handler in _handlers) {
+    bool anyMatched = false;
+    // Create a copy to avoid concurrent modification during iteration
+    final handlersCopy = List<Handler>.from(_handlers);
+    for (final handler in handlersCopy) {
       final match = handler.match(packet);
-      if (match) return true;
+      if (match) anyMatched = true;
     }
-    return false;
+    return anyMatched;
   }
 
   /// Sends a feature-not-implemented error response for the unhandled [iq].
