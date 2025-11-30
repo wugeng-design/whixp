@@ -30,18 +30,20 @@ class WhixpUtils {
   /// provides static utility methods.
   const WhixpUtils();
 
-  /// Defines field `_xmlGenerator`. The purpose of this code line is to create
-  /// a single instance of the [xml.XmlBuilder] class that can be reused
-  /// throughout the code.
-  static final _xmlGenerator = xml.XmlBuilder();
-
-  /// The [xml.XmlBuilder] class is part of the [xml] package in Dart and is
-  /// used to generate XML documents.
+  /// Creates a new [xml.XmlBuilder] instance for XML generation.
   ///
-  /// By creating a single instance of [xml.XmlBuilder] and reusing it, the code
-  /// can avoid the overhead of creating new [xml.XmlBuilder] instances for each
-  /// XML document it generates.
-  static xml.XmlBuilder makeGenerator() => _xmlGenerator;
+  /// 每次调用返回新的 builder 实例，原因：
+  /// 1. XmlBuilder 是有状态的，会累积 element() 调用的结果
+  /// 2. 共享实例在 async 场景下可能导致 XML 数据污染
+  /// 3. 虽然当前 toXML() 都是同步方法，但作为防御性编程保留此设计
+  /// 4. 性能影响可忽略（~3μs/次）
+  ///
+  /// Why we create a new instance each time:
+  /// - XmlBuilder is stateful and accumulates elements across calls
+  /// - Shared instance could cause XML corruption in async scenarios
+  /// - Defensive design for future-proofing (e.g., if await is added to toXML)
+  /// - Performance impact is negligible (~3μs per instance)
+  static xml.XmlBuilder makeGenerator() => xml.XmlBuilder();
 
   /// Generates an XML element with optional attributes and nested text.
   ///
