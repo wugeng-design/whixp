@@ -6,25 +6,22 @@
 /// ### Example usage:
 /// ```dart
 /// // Ping the server (connection keep-alive)
-/// final iq = IQ(generateID: true)
-///   ..type = 'get'
-///   ..to = JabberID('example.com');
-/// iq.payload = PingStanza();
-/// final result = await iq.send();
+/// final serverPing = PingManager.createServerPing('example.com');
+/// final result = await serverPing.send();
 /// // result.type == 'result' means server is alive
 ///
 /// // Ping a specific user
-/// final userPing = IQ(generateID: true)
-///   ..type = 'get'
-///   ..to = JabberID('user@example.com');
-/// userPing.payload = PingStanza();
+/// final userPing = PingManager.createUserPing('user@example.com/resource');
 /// final userResult = await userPing.send();
+/// // userResult.type == 'result' means user is reachable
 /// ```
 ///
 /// See https://xmpp.org/extensions/xep-0199.html
 library;
 
 import 'package:whixp/src/_static.dart';
+import 'package:whixp/src/jid/jid.dart';
+import 'package:whixp/src/stanza/iq.dart';
 import 'package:whixp/src/stanza/stanza.dart';
 import 'package:whixp/src/utils/utils.dart';
 
@@ -75,15 +72,27 @@ class PingManager {
 
   /// Creates a ping IQ stanza to check server connectivity.
   ///
-  /// [serverDomain] The server domain to ping.
-  static IQStanza createServerPing(String serverDomain) {
-    return const PingStanza();
+  /// [serverDomain] The server domain to ping (e.g., 'example.com').
+  ///
+  /// Returns an IQ stanza ready to send. A 'result' response means
+  /// the server is alive.
+  static IQ createServerPing(String serverDomain) {
+    return IQ(generateID: true)
+      ..type = 'get'
+      ..to = JabberID(serverDomain)
+      ..payload = const PingStanza();
   }
 
   /// Creates a ping IQ stanza to check if a user is reachable.
   ///
-  /// [userJid] The full JID of the user to ping.
-  static IQStanza createUserPing(String userJid) {
-    return const PingStanza();
+  /// [userJid] The full JID of the user to ping (e.g., 'user@example.com/resource').
+  ///
+  /// Returns an IQ stanza ready to send. A 'result' response means
+  /// the user is reachable.
+  static IQ createUserPing(String userJid) {
+    return IQ(generateID: true)
+      ..type = 'get'
+      ..to = JabberID(userJid)
+      ..payload = const PingStanza();
   }
 }
