@@ -157,6 +157,10 @@ abstract class Stanza with Packet {
     // XEP-0215: External Service Discovery
     else if (tag == extDiscoServicesTag) {
       return ExtDiscoServices.fromXML(node);
+    }
+    // XEP-0012: Last Activity
+    else if (tag == lastActivityTag) {
+      return LastActivityStanza.fromXML(node);
     } else {
       throw WhixpInternalException.stanzaNotFound(
         node.localName,
