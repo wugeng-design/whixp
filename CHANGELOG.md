@@ -35,6 +35,12 @@
   - Share rich media with metadata (filename, size, dimensions, thumbnails)
   - Parse media with `SimsStanza.fromXML()`
 
+- **HTTP File Upload (XEP-0363)**
+  - Request upload slots with `HttpUploadRequest`
+  - Parse slot responses with `HttpUploadSlot` (includes PUT/GET URLs and headers)
+  - Handle upload errors with `HttpUploadError` (file-too-large, not-allowed, quota)
+  - Note: whixp handles XMPP protocol; HTTP PUT upload is application layer responsibility
+
 ## Enhanced Plugins
 
 - **Chat Markers (XEP-0333)**

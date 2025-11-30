@@ -48,6 +48,7 @@ Below is a visual demonstration showcasing the real-world application of the Whi
 | XEP-0313 | Message Archive Management (MAM) | ✅ |
 | XEP-0333 | Chat Markers | ✅ |
 | XEP-0334 | Message Processing Hints | ✅ |
+| XEP-0363 | HTTP File Upload | ✅ |
 | XEP-0384 | OMEMO Encryption | 🚧 Stub |
 | XEP-0385 | Stateless Inline Media Sharing | ✅ |
 | XEP-0424 | Message Retraction | ✅ |
@@ -267,6 +268,45 @@ await CarbonsManager.enableCarbonsSafe();
 
 // Disable carbons
 await CarbonsManager.disableCarbonsSafe();
+```
+
+### HTTP File Upload (XEP-0363)
+
+Request upload slot and upload files:
+
+```dart
+// 1. Create slot request IQ
+final iq = IQ(generateID: true)
+  ..type = 'get'
+  ..to = JabberID('upload.example.com'); // Your upload service domain
+iq.payload = HttpUploadRequest(
+  filename: 'photo.jpg',
+  size: 102400, // File size in bytes
+  contentType: 'image/jpeg',
+);
+
+// 2. Send request and get slot
+final result = await iq.send();
+if (result.payload is HttpUploadSlot) {
+  final slot = result.payload as HttpUploadSlot;
+
+  // 3. Use PUT URL for HTTP upload (application layer)
+  // slot.putUrl - URL to upload to
+  // slot.getUrl - URL to share after upload
+  // slot.headers - Required headers for PUT request
+
+  print('PUT to: ${slot.putUrl}');
+  print('GET URL: ${slot.getUrl}');
+  print('Headers: ${slot.headers}');
+}
+
+// Handle errors
+if (result.error != null) {
+  final uploadError = HttpUploadError.fromXML(result.error!.toXML());
+  if (uploadError?.type == HttpUploadErrorType.fileTooLarge) {
+    print('File too large. Max: ${uploadError?.maxFileSize} bytes');
+  }
+}
 ```
 
 ### Multi-User Chat Admin (XEP-0045)
