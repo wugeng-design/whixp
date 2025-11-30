@@ -158,6 +158,10 @@ abstract class Stanza with Packet {
     else if (tag == extDiscoServicesTag) {
       return ExtDiscoServices.fromXML(node);
     }
+    // XEP-0153: vCard-Based Avatars
+    else if (tag == vcardUpdateTag) {
+      return VCardUpdateStanza.fromXML(node);
+    }
     // XEP-0012: Last Activity
     else if (tag == lastActivityTag) {
       return LastActivityStanza.fromXML(node);

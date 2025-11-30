@@ -156,6 +156,10 @@ String get capsTag => '{${WhixpUtils.getNamespace('CAPS')}}c';
 String get extDiscoServicesTag =>
     '{${WhixpUtils.getNamespace('EXTDISCO')}}services';
 
+// XEP-0153: vCard-Based Avatars
+String get vcardUpdateTag =>
+    '{${WhixpUtils.getNamespace('VCARD_UPDATE')}}x';
+
 // XEP-0012: Last Activity
 String get lastActivityTag =>
     '{${WhixpUtils.getNamespace('LAST_ACTIVITY')}}query';

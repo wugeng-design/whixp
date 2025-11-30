@@ -75,6 +75,8 @@ final _namespace = <String, String>{
   'CAPS': "http://jabber.org/protocol/caps",
   // XEP-0215: External Service Discovery
   'EXTDISCO': "urn:xmpp:extdisco:2",
+  // XEP-0153: vCard-Based Avatars
+  'VCARD_UPDATE': "vcard-temp:x:update",
   // XEP-0012: Last Activity
   'LAST_ACTIVITY': "jabber:iq:last",
 };
