@@ -1,8 +1,6 @@
 import 'package:whixp/src/_static.dart';
 import 'package:whixp/src/exception.dart';
-import 'package:whixp/src/plugins/bookmarks/bookmarks.dart';
 import 'package:whixp/src/plugins/features.dart';
-import 'package:whixp/src/plugins/muc/muc.dart';
 import 'package:whixp/src/plugins/plugins.dart';
 import 'package:whixp/src/plugins/version.dart';
 import 'package:whixp/src/stanza/forwarded.dart';
@@ -86,6 +84,61 @@ abstract class Stanza with Packet {
       return RosterQuery.fromXML(node);
     } else if (tag == privateStorageQueryTag) {
       return PrivateStorageQuery.fromXML(node);
+    }
+    // =========================================================================
+    // IM XEP Extensions (Message payloads)
+    // =========================================================================
+    // XEP-0085: Chat State Notifications
+    else if (tag == chatStateActiveTag ||
+        tag == chatStateComposingTag ||
+        tag == chatStatePausedTag ||
+        tag == chatStateInactiveTag ||
+        tag == chatStateGoneTag) {
+      return ChatStateStanza.fromXML(node);
+    }
+    // XEP-0184: Message Delivery Receipts
+    else if (tag == receiptRequestTag) {
+      return ReceiptRequestStanza.fromXML(node);
+    } else if (tag == receiptReceivedTag) {
+      return ReceiptReceivedStanza.fromXML(node);
+    }
+    // XEP-0333: Chat Markers
+    else if (tag == markerMarkableTag ||
+        tag == markerReceivedTag ||
+        tag == markerDisplayedTag ||
+        tag == markerAcknowledgedTag) {
+      return MarkerStanza.fromXML(node);
+    }
+    // XEP-0334: Message Processing Hints
+    else if (tag == hintNoStoreTag ||
+        tag == hintNoPermanentStoreTag ||
+        tag == hintNoCopyTag ||
+        tag == hintStoreTag) {
+      return HintStanza.fromXML(node);
+    }
+    // XEP-0308: Last Message Correction
+    else if (tag == correctionReplaceTag) {
+      return CorrectionStanza.fromXML(node);
+    }
+    // XEP-0424: Message Retraction
+    else if (tag == retractionRetractTag) {
+      return RetractionStanza.fromXML(node);
+    }
+    // XEP-0428: Fallback Indication
+    else if (tag == fallbackTag) {
+      return FallbackStanza.fromXML(node);
+    }
+    // XEP-0461: Message Replies
+    else if (tag == replyTag) {
+      return ReplyStanza.fromXML(node);
+    }
+    // XEP-0066: Out of Band Data
+    else if (tag == oobTag) {
+      return OobStanza.fromXML(node);
+    }
+    // XEP-0372: References / XEP-0385: SIMS
+    else if (tag == simsReferenceTag) {
+      return SimsStanza.fromXML(node);
     } else {
       throw WhixpInternalException.stanzaNotFound(
         node.localName,

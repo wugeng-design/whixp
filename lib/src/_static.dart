@@ -81,6 +81,65 @@ String get mucAdminTag => '{${WhixpUtils.getNamespace('MUC')}#admin}query';
 // Roster (Contact List) tag
 String get rosterQueryTag => '{jabber:iq:roster}query';
 
+// ============================================================================
+// IM XEP Extension tags (for Message payloads)
+// ============================================================================
+
+// XEP-0085: Chat State Notifications
+String get chatStateActiveTag =>
+    '{${WhixpUtils.getNamespace('CHATSTATES')}}active';
+String get chatStateComposingTag =>
+    '{${WhixpUtils.getNamespace('CHATSTATES')}}composing';
+String get chatStatePausedTag =>
+    '{${WhixpUtils.getNamespace('CHATSTATES')}}paused';
+String get chatStateInactiveTag =>
+    '{${WhixpUtils.getNamespace('CHATSTATES')}}inactive';
+String get chatStateGoneTag =>
+    '{${WhixpUtils.getNamespace('CHATSTATES')}}gone';
+
+// XEP-0184: Message Delivery Receipts
+String get receiptRequestTag =>
+    '{${WhixpUtils.getNamespace('RECEIPTS')}}request';
+String get receiptReceivedTag =>
+    '{${WhixpUtils.getNamespace('RECEIPTS')}}received';
+
+// XEP-0333: Chat Markers
+String get markerMarkableTag =>
+    '{${WhixpUtils.getNamespace('MARKERS')}}markable';
+String get markerReceivedTag =>
+    '{${WhixpUtils.getNamespace('MARKERS')}}received';
+String get markerDisplayedTag =>
+    '{${WhixpUtils.getNamespace('MARKERS')}}displayed';
+String get markerAcknowledgedTag =>
+    '{${WhixpUtils.getNamespace('MARKERS')}}acknowledged';
+
+// XEP-0334: Message Processing Hints
+String get hintNoStoreTag => '{${WhixpUtils.getNamespace('HINTS')}}no-store';
+String get hintNoPermanentStoreTag =>
+    '{${WhixpUtils.getNamespace('HINTS')}}no-permanent-store';
+String get hintNoCopyTag => '{${WhixpUtils.getNamespace('HINTS')}}no-copy';
+String get hintStoreTag => '{${WhixpUtils.getNamespace('HINTS')}}store';
+
+// XEP-0308: Last Message Correction
+String get correctionReplaceTag =>
+    '{${WhixpUtils.getNamespace('CORRECTIONS')}}replace';
+
+// XEP-0424: Message Retraction
+String get retractionRetractTag =>
+    '{${WhixpUtils.getNamespace('RETRACT')}}retract';
+
+// XEP-0428: Fallback Indication
+String get fallbackTag => '{${WhixpUtils.getNamespace('FALLBACK')}}fallback';
+
+// XEP-0461: Message Replies
+String get replyTag => '{${WhixpUtils.getNamespace('REPLIES')}}reply';
+
+// XEP-0066: Out of Band Data
+String get oobTag => '{${WhixpUtils.getNamespace('OOB')}}x';
+
+// XEP-0372: References / XEP-0385: SIMS
+String get simsReferenceTag => '{urn:xmpp:reference:0}reference';
+
 Set<String> get presenceTypes => <String>{
       'subscribe',
       'subscribed',
