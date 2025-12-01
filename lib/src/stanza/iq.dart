@@ -147,79 +147,87 @@ class IQ extends Stanza with Attributes {
     /// `10` seconds.
     int timeout = 5,
   }) async {
-    final completer = Completer<IQ?>();
-    final errorCompleter = Completer<IQ?>();
+    // 使用单一 Completer 避免竞态条件
     final resultCompleter = Completer<IQ>();
+    // 标记是否已处理（原子状态）
+    var isHandled = false;
 
     Handler? handler;
 
-    Future<void> successCallback(IQ iq) async {
-      final type = iq.type;
+    // callbackTimeout 必须在 successCallback 之前声明，因为 successCallback 中会引用它
+    void callbackTimeout() {
+      // 防止竞态：如果已处理则跳过
+      if (isHandled || resultCompleter.isCompleted) return;
+      isHandled = true;
 
-      if (type == 'result') {
-        if (!completer.isCompleted) {
-          completer.complete(iq);
-          resultCompleter.complete(iq);
-          errorCompleter.complete(null);
-        }
-      } else if (type == 'error') {
-        if (!completer.isCompleted && !errorCompleter.isCompleted) {
-          try {
-            completer.complete(null);
-            errorCompleter.complete(iq);
-            resultCompleter.complete(iq);
-          } catch (error) {
-            Log.instance.error(error.toString());
-          }
-        }
-      } else {
-        handler = Handler(
-          _handlerID!,
-          (stanza) => Future.microtask(() => successCallback(stanza as IQ))
-              .timeout(Duration(seconds: timeout)),
-        )..id(id!);
+      // 移除 handler
+      Transport.instance().removeHandler(_handlerID!);
 
-        Transport.instance().registerHandler(handler!);
-      }
-
-      Transport.instance().cancelSchedule(_handlerID!);
-
-      /// Run provided callback if there is any completed IQ stanza.
-      if (callback != null) {
-        final result = await completer.future;
-        if (result != null) {
-          await callback.call(result);
+      // 执行超时回调
+      if (timeoutCallback != null) {
+        try {
+          timeoutCallback.call();
+        } catch (e) {
+          Log.instance.error('IQ timeoutCallback error: $e');
         }
       }
 
-      /// Run provided failure callback if there is any completed error stanza.
-      if (failureCallback != null) {
-        final result = await errorCompleter.future;
-        if (result != null && result.error != null) {
-          await failureCallback.call(result.error!);
-        }
+      // 用超时异常完成 Completer
+      if (!resultCompleter.isCompleted) {
+        resultCompleter.completeError(StanzaException.timeout(this));
       }
     }
 
-    void callbackTimeout() {
-      runZonedGuarded(
-        () {
-          if (!resultCompleter.isCompleted) throw StanzaException.timeout(this);
-        },
-        (error, trace) {
-          Transport.instance().removeHandler(_handlerID!);
-          if (timeoutCallback != null) {
-            timeoutCallback.call();
+    Future<void> successCallback(IQ iq) async {
+      // 防止竞态：如果已处理则跳过
+      if (isHandled || resultCompleter.isCompleted) return;
+      isHandled = true;
+
+      final responseType = iq.type;
+
+      // 先取消超时调度，避免竞态
+      Transport.instance().cancelSchedule(_handlerID!);
+      // 移除 handler，避免重复触发
+      Transport.instance().removeHandler(_handlerID!);
+
+      if (responseType == 'result') {
+        resultCompleter.complete(iq);
+        // 执行成功回调
+        if (callback != null) {
+          try {
+            await callback.call(iq);
+          } catch (e) {
+            Log.instance.error('IQ callback error: $e');
           }
-        },
-      );
+        }
+      } else if (responseType == 'error') {
+        resultCompleter.complete(iq);
+        // 执行失败回调
+        if (failureCallback != null && iq.error != null) {
+          try {
+            await failureCallback.call(iq.error!);
+          } catch (e) {
+            Log.instance.error('IQ failureCallback error: $e');
+          }
+        }
+      } else {
+        // 非 result/error 类型，重新注册 handler 等待正确响应
+        isHandled = false; // 重置状态
+        handler = Handler(
+          _handlerID!,
+          (stanza) => Future.microtask(() => successCallback(stanza as IQ)),
+        )..id(id!);
+
+        Transport.instance()
+          ..registerHandler(handler!)
+          ..schedule(handler!.name, callbackTimeout, seconds: timeout);
+      }
     }
 
     if (<String>{'get', 'set'}.contains(type)) {
       handler = Handler(
         _handlerID!,
-        (iq) => Future.microtask(() => successCallback(iq as IQ))
-            .timeout(Duration(seconds: timeout)),
+        (iq) => Future.microtask(() => successCallback(iq as IQ)),
       )..id(id!);
 
       Transport.instance()
