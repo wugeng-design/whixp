@@ -408,6 +408,34 @@ class MucAdminQuery extends IQStanza {
       ..payload = MucAdminQuery(items: [item]);
     return iq;
   }
+
+  /// Creates an IQ stanza for querying users with a specific affiliation.
+  ///
+  /// This is used to get the list of members, admins, owners, or outcasts
+  /// in a room. According to XEP-0045, only room admins and owners can
+  /// query the member list.
+  ///
+  /// [roomJid] The JID of the room.
+  /// [affiliation] The affiliation to query (member, admin, owner, outcast).
+  ///
+  /// ### Example XML:
+  /// ```xml
+  /// <iq type='get' to='room@conference.example.com'>
+  ///   <query xmlns='http://jabber.org/protocol/muc#admin'>
+  ///     <item affiliation='member'/>
+  ///   </query>
+  /// </iq>
+  /// ```
+  static IQ createQueryAffiliationsIQ({
+    required String roomJid,
+    required MucAffiliation affiliation,
+  }) {
+    final iq = IQ(generateID: true)
+      ..type = 'get'
+      ..to = JabberID(roomJid)
+      ..payload = MucAdminQuery(items: [MucItem(affiliation: affiliation)]);
+    return iq;
+  }
 }
 
 /// MUC Owner query for room configuration and destruction.
