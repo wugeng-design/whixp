@@ -395,7 +395,7 @@ class Transport {
 
   /// Combines while the given condition is true. Works with [Connecta].
   bool _combineWhile(List<int> bytes) {
-    const messageEof = <String>{'</iq>'};
+    const messageEof = <String>{'</iq>', '</message>', '</presence>'};
     final data = WhixpUtils.unicode.call(bytes);
 
     for (final eof in messageEof) {
