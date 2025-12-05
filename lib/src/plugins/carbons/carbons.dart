@@ -1,6 +1,7 @@
 import 'dart:async' as async;
 
 import 'package:whixp/src/log/log.dart';
+import 'package:whixp/src/stanza/forwarded.dart';
 import 'package:whixp/src/stanza/iq.dart';
 import 'package:whixp/src/stanza/stanza.dart';
 import 'package:whixp/src/utils/utils.dart';

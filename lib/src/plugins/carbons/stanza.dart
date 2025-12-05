@@ -36,25 +36,36 @@ class CarbonsDisable extends Stanza {
 ///
 /// Contains a forwarded message that was sent by another resource.
 class CarbonsSent extends Stanza {
-  const CarbonsSent({this.originalElement});
+  const CarbonsSent({this.forwarded});
 
-  /// Original XML element containing forwarded message
-  final xml.XmlElement? originalElement;
+  /// The forwarded message container (includes delay and inner message)
+  final Forwarded? forwarded;
 
   /// Parse from XML element
   factory CarbonsSent.fromXML(xml.XmlElement node) {
-    return CarbonsSent(originalElement: node.copy());
+    Forwarded? forwarded;
+
+    // Find <forwarded> element
+    for (final child in node.children.whereType<xml.XmlElement>()) {
+      if (child.localName == 'forwarded') {
+        forwarded = Forwarded.fromXML(child);
+        break;
+      }
+    }
+
+    return CarbonsSent(forwarded: forwarded);
   }
 
   @override
   xml.XmlElement toXML() {
-    if (originalElement != null) {
-      return originalElement!.copy();
-    }
-    return WhixpUtils.xmlElement(
+    final element = WhixpUtils.xmlElement(
       'sent',
       namespace: Carbons.namespace,
     );
+    if (forwarded != null) {
+      element.children.add(forwarded!.toXML().copy());
+    }
+    return element;
   }
 
   @override
@@ -65,25 +76,36 @@ class CarbonsSent extends Stanza {
 ///
 /// Contains a forwarded message that was received by another resource.
 class CarbonsReceived extends Stanza {
-  const CarbonsReceived({this.originalElement});
+  const CarbonsReceived({this.forwarded});
 
-  /// Original XML element containing forwarded message
-  final xml.XmlElement? originalElement;
+  /// The forwarded message container (includes delay and inner message)
+  final Forwarded? forwarded;
 
   /// Parse from XML element
   factory CarbonsReceived.fromXML(xml.XmlElement node) {
-    return CarbonsReceived(originalElement: node.copy());
+    Forwarded? forwarded;
+
+    // Find <forwarded> element
+    for (final child in node.children.whereType<xml.XmlElement>()) {
+      if (child.localName == 'forwarded') {
+        forwarded = Forwarded.fromXML(child);
+        break;
+      }
+    }
+
+    return CarbonsReceived(forwarded: forwarded);
   }
 
   @override
   xml.XmlElement toXML() {
-    if (originalElement != null) {
-      return originalElement!.copy();
-    }
-    return WhixpUtils.xmlElement(
+    final element = WhixpUtils.xmlElement(
       'received',
       namespace: Carbons.namespace,
     );
+    if (forwarded != null) {
+      element.children.add(forwarded!.toXML().copy());
+    }
+    return element;
   }
 
   @override
