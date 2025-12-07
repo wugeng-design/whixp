@@ -79,6 +79,10 @@ abstract class Stanza with Packet {
       return MucX.fromXML(node);
     } else if (tag == mucUserTag) {
       return MucUserX.fromXML(node);
+    } else if (tag == mucAdminTag) {
+      return MucAdminQuery.fromXML(node);
+    } else if (tag == mucOwnerTag) {
+      return MucOwnerQuery.fromXML(node);
     } else if (tag == rosterQueryTag) {
       return RosterQuery.fromXML(node);
     } else if (tag == privateStorageQueryTag) {

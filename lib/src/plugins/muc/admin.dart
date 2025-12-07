@@ -263,6 +263,27 @@ class MucAdminQuery extends IQStanza {
     return builder.buildDocument().rootElement;
   }
 
+  /// Parses a MUC Admin Query from XML.
+  ///
+  /// ### Example XML:
+  /// ```xml
+  /// <query xmlns='http://jabber.org/protocol/muc#admin'>
+  ///   <item jid='alice@example.com' affiliation='member'/>
+  ///   <item jid='bob@example.com' affiliation='admin'/>
+  /// </query>
+  /// ```
+  factory MucAdminQuery.fromXML(xml.XmlElement node) {
+    final items = <MucItem>[];
+
+    for (final child in node.children.whereType<xml.XmlElement>()) {
+      if (child.localName == 'item') {
+        items.add(MucItem.fromXML(child));
+      }
+    }
+
+    return MucAdminQuery(items: items);
+  }
+
   @override
   String get name => 'query';
 
@@ -455,9 +476,13 @@ class MucAdminQuery extends IQStanza {
 /// </iq>
 /// ```
 class MucOwnerQuery extends IQStanza {
-  MucOwnerQuery({this.destroy});
+  MucOwnerQuery({this.destroy, this.form});
 
+  /// Room destruction information (for destroy requests/notifications)
   final MucDestroy? destroy;
+
+  /// Room configuration form (for get/set configuration)
+  final Form? form;
 
   @override
   String get namespace => Muc.ownerNamespace;
@@ -469,22 +494,68 @@ class MucOwnerQuery extends IQStanza {
     builder.element(
       'query',
       attributes: {'xmlns': Muc.ownerNamespace},
-      nest: () {
-        if (destroy != null) {
-          builder.element(
-            'destroy',
-            attributes: destroy!.jid != null ? {'jid': destroy!.jid!} : {},
-            nest: () {
-              if (destroy!.reason?.isNotEmpty ?? false) {
-                builder.element('reason', nest: () => builder.text(destroy!.reason!));
-              }
-            },
-          );
-        }
-      },
     );
 
-    return builder.buildDocument().rootElement;
+    final root = builder.buildDocument().rootElement;
+
+    // Add destroy element if present
+    if (destroy != null) {
+      final destroyBuilder = WhixpUtils.makeGenerator();
+      destroyBuilder.element(
+        'destroy',
+        attributes: destroy!.jid != null ? {'jid': destroy!.jid!} : {},
+        nest: () {
+          if (destroy!.reason?.isNotEmpty ?? false) {
+            destroyBuilder.element('reason', nest: () => destroyBuilder.text(destroy!.reason!));
+          }
+        },
+      );
+      root.children.add(destroyBuilder.buildDocument().rootElement.copy());
+    }
+
+    // Add form element if present
+    if (form != null) {
+      root.children.add(form!.toXML().copy());
+    }
+
+    return root;
+  }
+
+  /// Parses a MUC Owner Query from XML.
+  ///
+  /// ### Example XML (room configuration):
+  /// ```xml
+  /// <query xmlns='http://jabber.org/protocol/muc#owner'>
+  ///   <x xmlns='jabber:x:data' type='form'>
+  ///     <field var='muc#roomconfig_roomname' type='text-single'>
+  ///       <value>Test Room</value>
+  ///     </field>
+  ///   </x>
+  /// </query>
+  /// ```
+  ///
+  /// ### Example XML (destroy notification):
+  /// ```xml
+  /// <query xmlns='http://jabber.org/protocol/muc#owner'>
+  ///   <destroy jid='newroom@conference.example.com'>
+  ///     <reason>Room closed</reason>
+  ///   </destroy>
+  /// </query>
+  /// ```
+  factory MucOwnerQuery.fromXML(xml.XmlElement node) {
+    MucDestroy? destroy;
+    Form? form;
+
+    for (final child in node.children.whereType<xml.XmlElement>()) {
+      if (child.localName == 'destroy') {
+        destroy = MucDestroy.fromXML(child);
+      } else if (child.localName == 'x' &&
+          child.getAttribute('xmlns') == 'jabber:x:data') {
+        form = Form.fromXML(child);
+      }
+    }
+
+    return MucOwnerQuery(destroy: destroy, form: form);
   }
 
   @override
@@ -509,6 +580,52 @@ class MucOwnerQuery extends IQStanza {
       ..payload = MucOwnerQuery(
         destroy: MucDestroy(jid: alternateRoomJid, reason: reason),
       );
+    return iq;
+  }
+
+  /// Creates an IQ stanza for getting room configuration.
+  ///
+  /// [roomJid] The JID of the room.
+  ///
+  /// ### Example XML:
+  /// ```xml
+  /// <iq type='get' to='room@conference.example.com'>
+  ///   <query xmlns='http://jabber.org/protocol/muc#owner'/>
+  /// </iq>
+  /// ```
+  static IQ createGetConfigIQ({required String roomJid}) {
+    final iq = IQ(generateID: true)
+      ..type = 'get'
+      ..to = JabberID(roomJid)
+      ..payload = MucOwnerQuery();
+    return iq;
+  }
+
+  /// Creates an IQ stanza for setting room configuration.
+  ///
+  /// [roomJid] The JID of the room.
+  /// [form] The configuration form with submitted values.
+  ///
+  /// ### Example XML:
+  /// ```xml
+  /// <iq type='set' to='room@conference.example.com'>
+  ///   <query xmlns='http://jabber.org/protocol/muc#owner'>
+  ///     <x xmlns='jabber:x:data' type='submit'>
+  ///       <field var='muc#roomconfig_roomname'>
+  ///         <value>New Room Name</value>
+  ///       </field>
+  ///     </x>
+  ///   </query>
+  /// </iq>
+  /// ```
+  static IQ createSetConfigIQ({
+    required String roomJid,
+    required Form form,
+  }) {
+    final iq = IQ(generateID: true)
+      ..type = 'set'
+      ..to = JabberID(roomJid)
+      ..payload = MucOwnerQuery(form: form);
     return iq;
   }
 }

@@ -19,7 +19,7 @@ class StanzaID extends MessageStanza {
     );
   }
 
-  /// Constructs a [SASLSuccess] packet from XML.
+  /// Constructs a [StanzaID] from XML.
   factory StanzaID.fromXML(xml.XmlElement node) {
     late String id;
     JabberID? by;
@@ -54,13 +54,13 @@ class OriginID extends MessageStanza {
     attributes['id'] = id;
 
     return WhixpUtils.xmlElement(
-      'success',
+      name, // Fixed: was incorrectly 'success'
       namespace: 'urn:xmpp:sid:0',
       attributes: attributes,
     );
   }
 
-  /// Constructs a [SASLSuccess] packet from XML.
+  /// Constructs an [OriginID] from XML.
   factory OriginID.fromXML(xml.XmlElement node) {
     late String id;
 
