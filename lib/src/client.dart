@@ -143,10 +143,13 @@ class Whixp extends WhixpBase {
         );
 
         // P1-1 修复：设置超时 Timer，确保 Completer 在超时时被 complete
-        timeoutTimer = async.Timer(const Duration(seconds: 5), () {
+        // 注意：移动网络（特别是 Android）可能需要更长的 TLS 握手时间
+        // 使用可配置的超时时间（默认 30 秒），可通过构造函数 tlsHandshakeTimeout 参数调整
+        final tlsTimeout = tlsHandshakeTimeout;
+        timeoutTimer = async.Timer(tlsTimeout, () {
           if (!proceedCompleter.isCompleted) {
             proceedCompleter.completeError(
-              async.TimeoutException('等待 <proceed/> 响应超时', const Duration(seconds: 5)),
+              async.TimeoutException('等待 <proceed/> 响应超时', tlsTimeout),
             );
           }
         });
@@ -207,7 +210,13 @@ class Whixp extends WhixpBase {
       );
   }
 
-  void _reset() => streamFeatureHandlers.clear();
+  void _reset() {
+    streamFeatureHandlers.clear();
+    // 清理静态状态，确保新连接从干净状态开始
+    // 这对于切换账号场景至关重要：旧连接的 starttls 标记会导致新连接跳过 TLS 握手
+    StreamFeatures.supported.clear();
+    StreamFeatures.list.clear();
+  }
 
   /// Default language to use in stanza communication.
   late final String _language;

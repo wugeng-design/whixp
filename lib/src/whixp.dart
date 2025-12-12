@@ -64,6 +64,13 @@ abstract class WhixpBase {
     /// Defaults to 2000 milliseconds
     int connectionTimeout = 2000,
 
+    /// Represents the duration in milliseconds for which the system will wait
+    /// for the TLS handshake (StartTLS <proceed/> response) to complete.
+    ///
+    /// Mobile networks (especially Android 4G/5G) may require longer TLS
+    /// handshake times. Defaults to 30000 milliseconds (30 seconds).
+    int tlsHandshakeTimeout = 30000,
+
     /// The maximum number of consecutive `see-other-host` redirections that
     /// will be followed before quitting
     int maxRedirects = 5,
@@ -80,7 +87,7 @@ abstract class WhixpBase {
     bool endSessionOnDisconnect = true,
     String internalDatabasePath = '/',
     ReconnectionPolicy? reconnectionPolicy,
-  }) {
+  }) : _tlsHandshakeTimeout = tlsHandshakeTimeout {
     _streamNamespace = WhixpUtils.getNamespace('JABBER_STREAM');
 
     /// If no default namespace is provided, then client "jabber:client" will
@@ -197,6 +204,14 @@ abstract class WhixpBase {
   /// The maximum number of consecutive `see-other-host` redirections that will
   /// be followed before quitting.
   late final int _maxRedirects;
+
+  /// TLS handshake timeout in milliseconds.
+  /// Used for waiting for StartTLS <proceed/> response.
+  final int _tlsHandshakeTimeout;
+
+  /// TLS handshake timeout duration.
+  Duration get tlsHandshakeTimeout =>
+      Duration(milliseconds: _tlsHandshakeTimeout);
 
   /// [Log] instance to print out various log messages properly.
   late final Log _logger;
