@@ -224,10 +224,24 @@ class Whixp extends WhixpBase {
   /// Callable function that is triggered when stream is enabled.
   Future<void> _onStreamEnabled(Packet packet) async {
     if (packet is! SMEnabled) return;
-    await session?.saveSMState(
-      session?.bindJID?.full ?? transport.boundJID!.full,
-      SMState(packet.id!, 0, 0, 0),
-    );
+
+    // Guard against null JID (can happen during conflict/disconnect race)
+    final jid = session?.bindJID?.full ?? transport.boundJID?.full;
+    if (jid == null) {
+      Log.instance.warning(
+        '_onStreamEnabled called but JID is null (connection may be closing)',
+      );
+      return;
+    }
+
+    // Guard against null SM id
+    final smId = packet.id;
+    if (smId == null) {
+      Log.instance.warning('_onStreamEnabled: SM id is null');
+      return;
+    }
+
+    await session?.saveSMState(jid, SMState(smId, 0, 0, 0));
   }
 
   Future<bool> _handleStreamFeatures(Packet features) async {

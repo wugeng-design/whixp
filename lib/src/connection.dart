@@ -401,7 +401,16 @@ class Connection {
     final raw = WhixpUtils.utf8Encode(data);
     Log.instance.debug('SEND: $data');
 
-    if (_connecta != null) _connecta?.send(raw);
+    if (_connecta != null) {
+      Log.instance.warning(
+        'Connection.send - connecta exists, isSecure: $isConnectionSecure, '
+        'data length: ${raw.length}',
+      );
+      _connecta?.send(raw);
+      Log.instance.warning('Connection.send - data sent to connecta');
+    } else {
+      Log.instance.error('Connection.send - connecta is NULL, cannot send!');
+    }
   }
 
   /// Use this method if there is a need to explicitly set reconnection.

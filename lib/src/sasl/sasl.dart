@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:whixp/src/exception.dart';
+import 'package:whixp/src/log/log.dart';
 import 'package:whixp/src/plugins/mechanisms/feature.dart';
 import 'package:whixp/src/sasl/scram.dart';
 import 'package:whixp/src/utils/src/stringprep.dart';
@@ -169,13 +170,25 @@ class _SASLPlain extends Mechanism {
     final username = _base.credentials['username'];
     final password = _base.credentials['password'];
 
+    // DEBUG: 打印认证信息（用于排查认证失败问题）
+    Log.instance.warning(
+      'SASL PLAIN Auth - username: $username, '
+      'password: ${password?.substring(0, math.min(20, password?.length ?? 0))}... '
+      '(len: ${password?.length}), '
+      'authzid: $authzid, '
+      'domain: ${_base.requestedJID?.domain}',
+    );
+
     String auth =
         (authzid != '$username@${_base.requestedJID?.domain}') ? authzid : '';
     auth = '$auth\u0000';
     auth = '$auth$username';
     auth = '$auth\u0000';
     auth = '$auth$password';
-    return const WhixpUtils().utf16to8(auth);
+
+    final result = const WhixpUtils().utf16to8(auth);
+    Log.instance.warning('SASL PLAIN Auth - encoded length: ${result.length}');
+    return result;
   }
 
   @override

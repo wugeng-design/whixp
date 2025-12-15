@@ -437,10 +437,19 @@ class Transport {
 
   /// Background [Stream] that processes stanzas to send.
   void _run() => _waitingQueueController.stream.listen((data) async {
+        Log.instance.warning(
+          'Transport._run - Sending packet: ${data.name}, '
+          'sessionStarted: $_sessionStarted',
+        );
         for (final callback in callbacksBeforeStanzaSend) {
           await callback.call(data);
         }
-        sendRaw(data.toXMLString());
+        final xmlString = data.toXMLString();
+        Log.instance.warning(
+          'Transport._run - XML length: ${xmlString.length}, calling sendRaw',
+        );
+        sendRaw(xmlString);
+        Log.instance.warning('Transport._run - sendRaw completed');
       });
 
   /// Add a stream event handler that will be executed when a matching stanza

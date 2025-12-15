@@ -173,13 +173,23 @@ class FeatureMechanisms {
     String? body;
 
     try {
-      body = WhixpUtils.btoa(_mech.process());
-    } on SASLException {
+      final rawAuth = _mech.process();
+      body = WhixpUtils.btoa(rawAuth);
+      Log.instance.warning(
+        'SASL Auth - mechanism: ${_mech.name}, '
+        'rawAuth length: ${rawAuth.length}, '
+        'body length: ${body.length}',
+      );
+    } on SASLException catch (e) {
+      Log.instance.error('SASL process exception: $e');
       attemptedMechanisms.add(_mech.name);
       return _sendAuthentication();
     }
 
-    Transport.instance().send(_Auth(mechanism: _mech.name, body: body));
+    final authPacket = _Auth(mechanism: _mech.name, body: body);
+    Log.instance.warning('SASL - Sending auth packet: ${authPacket.toXML()}');
+    Transport.instance().send(authPacket);
+    Log.instance.warning('SASL - Auth packet sent');
 
     return true;
   }

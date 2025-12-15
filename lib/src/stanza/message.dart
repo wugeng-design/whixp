@@ -116,8 +116,13 @@ class Message extends Stanza with Attributes {
 
             payloads.add(stanza);
           } on WhixpException {
-            if (child.localName.isNotEmpty && child.attributes.isNotEmpty) {
+            if (child.localName.isNotEmpty) {
               final extension = MessageExtension(child.localName);
+              // 保存元素的命名空间（xmlns 属性不在 attributes 中）
+              final namespace = child.name.namespaceUri;
+              if (namespace != null && namespace.isNotEmpty) {
+                extension.addAttribute('xmlns', namespace);
+              }
               for (final attribute in child.attributes) {
                 extension.addAttribute(attribute.localName, attribute.value);
               }
