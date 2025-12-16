@@ -82,12 +82,14 @@ class Transport {
     /// a TLS connection on the client side. Defaults to `false`
     bool disableStartTLS = false,
 
-    /// If `true`, periodically send a whitespace character over the wire to
-    /// keep the connection alive
+    /// If `true`, periodically send Stream Management Request (`<r/>`) stanzas
+    /// to keep the connection alive and request acknowledgment from server.
+    /// This uses XEP-0198 Stream Management, NOT whitespace keepalive.
     bool pingKeepAlive = true,
 
-    /// The default interval between keepalive signals when [pingKeepAlive] is
-    /// enabled. Represents in seconds. Defaults to `180`
+    /// The default interval between Stream Management Request (`<r/>`) stanzas
+    /// when [pingKeepAlive] is enabled. Represents in seconds. Defaults to
+    /// `180`. Note: This sends SM Request, not whitespace characters.
     int pingKeepAliveInterval = 180,
 
     /// Optional [io.SecurityContext] which is going to be used in socket
@@ -300,7 +302,9 @@ class Transport {
     _scheduledEvents = <String, async.Timer>{};
   }
 
-  /// Begin sending whitespace periodically to keep the connection alive.
+  /// Begin sending Stream Management Request (`<r/>`) stanzas periodically
+  /// to keep the connection alive. This requests acknowledgment from server
+  /// (XEP-0198), NOT whitespace keepalive.
   void _startKeepAlive() {
     Log.instance.info('Starting Ping keep alive...');
     if (pingKeepAlive) {

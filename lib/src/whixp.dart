@@ -44,8 +44,9 @@ abstract class WhixpBase {
     /// a TLS connection on the client side. Defaults to `false`
     bool disableStartTLS = false,
 
-    /// If `true`, periodically send a whitespace character over the wire to
-    /// keep the connection alive
+    /// If `true`, periodically send Stream Management Request (`<r/>`) stanzas
+    /// to keep the connection alive and request acknowledgment from server.
+    /// This uses XEP-0198 Stream Management, NOT whitespace keepalive.
     bool pingKeepAlive = true,
 
     /// Optional [io.SecurityContext] which is going to be used in socket
@@ -75,9 +76,9 @@ abstract class WhixpBase {
     /// will be followed before quitting
     int maxRedirects = 5,
 
-    /// The default interval between keepalive signals when
-    /// [pingKeepAliveInterval] is enabled. Represents in seconds. Defaults to
-    /// `300`
+    /// The default interval between Stream Management Request (`<r/>`) stanzas
+    /// when [pingKeepAlive] is enabled. Represents in seconds. Defaults to
+    /// `300`. Note: This sends SM Request, not whitespace characters.
     int pingKeepAliveInterval = 300,
 
     /// [Log] instance to print out various log messages properly
