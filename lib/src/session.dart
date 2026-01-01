@@ -47,15 +47,37 @@ class Session {
     required void Function() onResumeDone,
     required Future<bool> Function() onResumeFailed,
   }) async {
-    if (fullJID?.isEmpty ?? true) return false;
-    if (!features.doesStreamManagement) return false;
+    Log.instance.info('══════════════════════════════════════════════════════');
+    Log.instance.info('[SM] Stream Resume 尝试开始 | fullJID=$fullJID');
+
+    if (fullJID?.isEmpty ?? true) {
+      Log.instance.warning('[SM] ❌ Resume 跳过: fullJID 为空');
+      return false;
+    }
+    if (!features.doesStreamManagement) {
+      Log.instance.warning('[SM] ❌ Resume 跳过: 服务器不支持 Stream Management');
+      return false;
+    }
+
     Transport.instance()
         .callbacksBeforeStanzaSend
         .add((stanza) async => _handleOutgoing(fullJID, stanza as Stanza));
+
     state = await StreamManagement.getSMStateFromLocal(fullJID);
-    if (state == null) return onResumeFailed.call();
+    if (state == null) {
+      Log.instance.warning('[SM] ❌ Resume 跳过: 本地无 SMState (首次连接或已清除)');
+      Log.instance.info('[SM] → 回退到正常流程 (enableStreamManagement)');
+      return onResumeFailed.call();
+    }
+
+    Log.instance.info('[SM] ✓ 找到本地 SMState:');
+    Log.instance.info('[SM]   - id (previd): ${state?.id}');
+    Log.instance.info('[SM]   - handled (h): ${state?.handled}');
+    Log.instance.info('[SM]   - sequence: ${state?.sequence}');
+    Log.instance.info('[SM]   - lastAck: ${state?.lastAck}');
 
     final resume = SMResume(h: state?.handled, previd: state?.id);
+    Log.instance.info('[SM] → 发送 <resume h="${state?.handled}" previd="${state?.id}"/>');
 
     final result = await Transport.instance().sendAwait<SMResumed, SMFailed>(
       'SM Resume Handler',
@@ -66,13 +88,21 @@ class Session {
 
     if (result != null) {
       if (result is SMFailed) {
-        Log.instance.warning('SM failed: ${result.cause?.content}');
-      } else {
+        Log.instance.warning('[SM] ❌ Resume 失败! 服务器返回 <failed/>');
+        Log.instance.warning('[SM]   原因: ${result.cause?.content ?? "未知"}');
+        Log.instance.info('[SM] → 回退到正常流程 (enableStreamManagement)');
+      } else if (result is SMResumed) {
+        Log.instance.info('[SM] ✅✅✅ Resume 成功! 服务器返回 <resumed/>');
+        Log.instance.info('[SM]   服务器 h=${(result).h}');
+        Log.instance.info('[SM]   ⚡ 跳过 SASL/Bind，直接恢复会话!');
+        Log.instance.info('══════════════════════════════════════════════════════');
         onResumeDone.call();
         Transport.instance().emit('startSession');
       }
       return false;
     } else {
+      Log.instance.warning('[SM] ❌ Resume 超时或无响应');
+      Log.instance.info('[SM] → 回退到正常流程 (enableStreamManagement)');
       return await onResumeFailed.call();
     }
   }
@@ -80,9 +110,20 @@ class Session {
   Future<bool> enableStreamManagement(
     Future<void> Function(Packet packet) onEnabled,
   ) async {
-    if (!features.doesStreamManagement) return false;
+    Log.instance.info('[SM] enableStreamManagement() - 正常流程 (非 Resume)');
+
+    if (!features.doesStreamManagement) {
+      Log.instance.warning('[SM] ❌ 服务器不支持 Stream Management');
+      return false;
+    }
+
     const enable = SMEnable(resume: true);
-    if (bindJID == null) await bind.call();
+    if (bindJID == null) {
+      Log.instance.info('[SM] → 先执行 bind()...');
+      await bind.call();
+    }
+
+    Log.instance.info('[SM] → 发送 <enable resume="true"/>');
     final result = await Transport.instance().sendAwait<SMEnabled, SMFailed>(
       'SM Enable Handler',
       enable,
@@ -91,10 +132,20 @@ class Session {
     );
 
     if (result != null) {
+      if (result is SMEnabled) {
+        Log.instance.info('[SM] ✓ Stream Management 已启用');
+        Log.instance.info('[SM]   - session id: ${result.id}');
+        Log.instance.info('[SM]   - resume: ${result.resume}');
+        Log.instance.info('[SM]   - max: ${result.max}');
+      }
       await onEnabled.call(result);
       state = state?.copyWith(handled: 0);
 
+      Log.instance.info('[SM] → 触发 startSession');
+      Log.instance.info('══════════════════════════════════════════════════════');
       Transport.instance().emit('startSession');
+    } else {
+      Log.instance.warning('[SM] ❌ enableStreamManagement 无响应');
     }
 
     return false;
