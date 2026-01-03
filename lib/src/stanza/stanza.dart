@@ -172,6 +172,10 @@ abstract class Stanza with Packet {
     // XEP-0071: XHTML-IM
     else if (tag == xhtmlImTag) {
       return XhtmlIm.fromXML(node);
+    }
+    // XEP-0444: Message Reactions
+    else if (tag == reactionsTag) {
+      return ReactionsStanza.fromXML(node);
     } else {
       throw WhixpInternalException.stanzaNotFound(
         node.localName,

@@ -25,6 +25,7 @@ export 'oob/oob.dart';
 export 'ping/ping.dart';
 export 'pubsub/pubsub.dart';
 export 'push/push.dart';
+export 'reactions/reactions.dart';
 export 'receipts/receipts.dart';
 export 'replies/replies.dart';
 export 'retraction/retraction.dart';

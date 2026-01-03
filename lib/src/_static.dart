@@ -167,6 +167,9 @@ String get lastActivityTag =>
 // XEP-0071: XHTML-IM
 String get xhtmlImTag => '{http://jabber.org/protocol/xhtml-im}html';
 
+// XEP-0444: Message Reactions
+String get reactionsTag => '{urn:xmpp:reactions:0}reactions';
+
 // Private Storage
 String get privateStorageQueryTag => '{jabber:iq:private}query';
 
