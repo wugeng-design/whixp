@@ -191,6 +191,14 @@ String get mdsDisplayedTag => '{urn:xmpp:mds:displayed:0}displayed';
 // Private Storage
 String get privateStorageQueryTag => '{jabber:iq:private}query';
 
+// XEP-0384: OMEMO Encryption
+String get omemoDevicesTag => '{urn:xmpp:omemo:2}devices';
+String get omemoBundleTag => '{urn:xmpp:omemo:2}bundle';
+String get omemoEncryptedTag => '{urn:xmpp:omemo:2}encrypted';
+String get omemoLegacyDevicesTag => '{eu.siacs.conversations.axolotl}devices';
+String get omemoLegacyBundleTag => '{eu.siacs.conversations.axolotl}bundle';
+String get omemoLegacyEncryptedTag => '{eu.siacs.conversations.axolotl}encrypted';
+
 Set<String> get presenceTypes => <String>{
       'subscribe',
       'subscribed',

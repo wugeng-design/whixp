@@ -202,6 +202,14 @@ abstract class Stanza with Packet {
     // XEP-0490: Message Displayed Synchronization
     else if (tag == mdsDisplayedTag) {
       return MdsDisplayed.fromXML(node);
+    }
+    // XEP-0384: OMEMO Encryption
+    else if (_isOmemoTag(tag, 'devices')) {
+      return OmemoDeviceListStanza.fromXML(node);
+    } else if (_isOmemoTag(tag, 'bundle')) {
+      return OmemoBundleStanza.fromXML(node);
+    } else if (_isOmemoTag(tag, 'encrypted')) {
+      return OmemoEncryptedStanza.fromXML(node);
     } else {
       throw WhixpInternalException.stanzaNotFound(
         node.localName,
@@ -216,7 +224,19 @@ abstract class Stanza with Packet {
   /// [elementName] 是元素名称，例如 "result", "query", "fin", "metadata"
   static bool _isMamTag(String tag, String elementName) {
     // 检查tag是否匹配MAM命名空间（1.0或2.0）和指定的元素名称
-    return tag.startsWith('{urn:xmpp:mam:') && 
+    return tag.startsWith('{urn:xmpp:mam:') &&
+           tag.endsWith('}$elementName');
+  }
+
+  /// 检查tag是否是OMEMO相关的tag（支持OMEMO 2.0和legacy）
+  ///
+  /// [tag] 格式为 "{namespace}name"
+  /// [elementName] 是元素名称，例如 "devices", "bundle", "encrypted"
+  static bool _isOmemoTag(String tag, String elementName) {
+    // OMEMO 2.0: urn:xmpp:omemo:2
+    // Legacy: eu.siacs.conversations.axolotl
+    return (tag.startsWith('{urn:xmpp:omemo:') ||
+            tag.startsWith('{eu.siacs.conversations.axolotl')) &&
            tag.endsWith('}$elementName');
   }
 }
