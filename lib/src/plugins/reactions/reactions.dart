@@ -32,6 +32,144 @@ class ReactionsNamespace {
   static const String reactions = 'urn:xmpp:reactions:0';
 }
 
+// =============================================================================
+// Reactions Restrictions (Service Discovery feature)
+// =============================================================================
+
+/// Reactions restrictions advertised by server via Service Discovery.
+///
+/// Servers can limit the number of reactions per user and/or restrict
+/// which emojis are allowed.
+///
+/// Example disco#info response:
+/// ```xml
+/// <query xmlns='http://jabber.org/protocol/disco#info'>
+///   <feature var='urn:xmpp:reactions:0'/>
+///   <x xmlns='jabber:x:data' type='result'>
+///     <field var='FORM_TYPE' type='hidden'>
+///       <value>urn:xmpp:reactions:0</value>
+///     </field>
+///     <field var='max-reactions-per-user'>
+///       <value>20</value>
+///     </field>
+///   </x>
+/// </query>
+/// ```
+class ReactionsRestrictions {
+  /// Constructs [ReactionsRestrictions].
+  const ReactionsRestrictions({
+    this.maxReactionsPerUser,
+    this.allowedEmojis,
+  });
+
+  /// Maximum number of reactions a user can add to a single message.
+  /// If null, no limit is enforced.
+  final int? maxReactionsPerUser;
+
+  /// List of allowed emoji reactions.
+  /// If null or empty, all emojis are allowed.
+  final List<String>? allowedEmojis;
+
+  /// Default restrictions (no limits).
+  static const ReactionsRestrictions none = ReactionsRestrictions();
+
+  /// Check if a reaction count is within limits.
+  bool isWithinLimit(int count) {
+    if (maxReactionsPerUser == null) return true;
+    return count <= maxReactionsPerUser!;
+  }
+
+  /// Check if an emoji is allowed.
+  bool isEmojiAllowed(String emoji) {
+    if (allowedEmojis == null || allowedEmojis!.isEmpty) return true;
+    return allowedEmojis!.contains(emoji);
+  }
+
+  /// Validate a list of reactions against restrictions.
+  ///
+  /// Returns a [ReactionsValidationResult] indicating whether the reactions
+  /// are valid and any violations found.
+  ReactionsValidationResult validate(List<String> reactions) {
+    final violations = <String>[];
+
+    // Check count limit
+    if (maxReactionsPerUser != null && reactions.length > maxReactionsPerUser!) {
+      violations.add(
+        'Too many reactions: ${reactions.length} > $maxReactionsPerUser',
+      );
+    }
+
+    // Check allowed emojis
+    if (allowedEmojis != null && allowedEmojis!.isNotEmpty) {
+      for (final emoji in reactions) {
+        if (!allowedEmojis!.contains(emoji)) {
+          violations.add('Emoji not allowed: $emoji');
+        }
+      }
+    }
+
+    return ReactionsValidationResult(
+      isValid: violations.isEmpty,
+      violations: violations,
+    );
+  }
+
+  /// Parse restrictions from a disco#info data form.
+  ///
+  /// The form should have FORM_TYPE = 'urn:xmpp:reactions:0'.
+  factory ReactionsRestrictions.fromDataForm(Map<String, dynamic> fields) {
+    int? maxReactions;
+    List<String>? allowedEmojis;
+
+    // Parse max-reactions-per-user
+    final maxReactionsValue = fields['max-reactions-per-user'];
+    if (maxReactionsValue != null) {
+      maxReactions = int.tryParse(maxReactionsValue.toString());
+    }
+
+    // Parse allowed-emojis (if present)
+    final allowedValue = fields['allowed-emojis'];
+    if (allowedValue is List) {
+      allowedEmojis = allowedValue.cast<String>();
+    } else if (allowedValue is String && allowedValue.isNotEmpty) {
+      // Space or comma separated list
+      allowedEmojis = allowedValue
+          .split(RegExp(r'[\s,]+'))
+          .where((e) => e.isNotEmpty)
+          .toList();
+    }
+
+    return ReactionsRestrictions(
+      maxReactionsPerUser: maxReactions,
+      allowedEmojis: allowedEmojis,
+    );
+  }
+
+  @override
+  String toString() =>
+      'ReactionsRestrictions(max: $maxReactionsPerUser, allowed: ${allowedEmojis?.length ?? "any"})';
+}
+
+/// Result of validating reactions against restrictions.
+class ReactionsValidationResult {
+  /// Constructs a [ReactionsValidationResult].
+  const ReactionsValidationResult({
+    required this.isValid,
+    this.violations = const [],
+  });
+
+  /// Whether the reactions are valid.
+  final bool isValid;
+
+  /// List of violation messages if invalid.
+  final List<String> violations;
+
+  @override
+  String toString() => isValid
+      ? 'ReactionsValidationResult(valid)'
+      : 'ReactionsValidationResult(invalid: $violations)';
+}
+
 /// Represents a collection of reactions to a message.
 ///
 /// This stanza is used to send emoji reactions to a specific message

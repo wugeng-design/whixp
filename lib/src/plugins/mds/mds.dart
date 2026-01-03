@@ -42,7 +42,7 @@ class MdsNamespace {
 ///   <stanza-id xmlns='urn:xmpp:sid:0' id='msg-123' by='server@example.com'/>
 /// </displayed>
 /// ```
-class MdsDisplayed extends Stanza {
+class MdsDisplayed extends MessageStanza {
   /// Constructs an [MdsDisplayed].
   ///
   /// [stanzaId] - The stanza ID of the last displayed message
@@ -102,6 +102,9 @@ class MdsDisplayed extends Stanza {
 
   @override
   String get name => 'displayed';
+
+  @override
+  String get tag => '{${MdsNamespace.displayed}}displayed';
 
   @override
   String toString() => 'MdsDisplayed(stanzaId: $stanzaId, by: $by)';
@@ -165,4 +168,160 @@ class MdsHelper {
 
   /// Creates the item ID for a chat (uses bare JID).
   static String itemIdForChat(JabberID chatJid) => chatJid.bare;
+}
+
+// =============================================================================
+// MDS Server-Assist Mode (XEP-0490 Section 4.2)
+// =============================================================================
+
+/// Server-Assist mode for MDS.
+///
+/// When server-assist is enabled, clients send `<displayed>` markers
+/// directly in messages instead of publishing to PubSub. The server
+/// handles synchronization automatically.
+///
+/// Server-assist can be enabled via:
+/// 1. SASL2/Bind2 inline negotiation
+/// 2. Direct IQ request
+///
+/// Example enable request:
+/// ```xml
+/// <iq type='set' id='enable-mds'>
+///   <enable xmlns='urn:xmpp:mds:server-assist:0'/>
+/// </iq>
+/// ```
+///
+/// Example inline with Bind2:
+/// ```xml
+/// <bind xmlns='urn:xmpp:bind:0'>
+///   <enable xmlns='urn:xmpp:mds:server-assist:0'/>
+/// </bind>
+/// ```
+class MdsServerAssist extends Stanza {
+  /// Constructs an [MdsServerAssist].
+  const MdsServerAssist();
+
+  /// Constructs from XML.
+  factory MdsServerAssist.fromXML(xml.XmlElement node) {
+    return const MdsServerAssist();
+  }
+
+  @override
+  xml.XmlElement toXML() {
+    return WhixpUtils.xmlElement(
+      name,
+      namespace: MdsNamespace.serverAssist,
+    );
+  }
+
+  @override
+  String get name => 'enable';
+
+  @override
+  String toString() => 'MdsServerAssist()';
+}
+
+/// Request to enable MDS server-assist mode.
+///
+/// Can be sent as inline request with SASL2/Bind2 or as separate IQ.
+class MdsServerAssistEnable extends Stanza {
+  /// Constructs an [MdsServerAssistEnable].
+  const MdsServerAssistEnable();
+
+  /// Creates XML element for inline Bind2 request.
+  xml.XmlElement toInlineXML() {
+    return WhixpUtils.xmlElement(
+      'enable',
+      namespace: MdsNamespace.serverAssist,
+    );
+  }
+
+  @override
+  xml.XmlElement toXML() => toInlineXML();
+
+  @override
+  String get name => 'enable';
+}
+
+/// Response indicating MDS server-assist is enabled.
+class MdsServerAssistEnabled extends Stanza {
+  /// Constructs an [MdsServerAssistEnabled].
+  const MdsServerAssistEnabled();
+
+  /// Constructs from XML.
+  factory MdsServerAssistEnabled.fromXML(xml.XmlElement node) {
+    return const MdsServerAssistEnabled();
+  }
+
+  @override
+  xml.XmlElement toXML() {
+    return WhixpUtils.xmlElement(
+      name,
+      namespace: MdsNamespace.serverAssist,
+    );
+  }
+
+  @override
+  String get name => 'enabled';
+
+  @override
+  String toString() => 'MdsServerAssistEnabled()';
+}
+
+/// Helper for checking MDS server-assist support.
+class MdsServerAssistHelper {
+  MdsServerAssistHelper._();
+
+  /// Check if server supports server-assist mode via disco features.
+  static bool isSupported(List<String> features) {
+    return features.contains(MdsNamespace.serverAssist);
+  }
+
+  /// Create inline request for Bind2 negotiation.
+  static xml.XmlElement createBind2InlineRequest() {
+    return const MdsServerAssistEnable().toInlineXML();
+  }
+
+  /// Check if server-assist was enabled in Bind2 response.
+  static bool isEnabledInResponse(List<xml.XmlElement> inlineResults) {
+    return inlineResults.any(
+      (e) =>
+          e.localName == 'enabled' &&
+          e.getAttribute('xmlns') == MdsNamespace.serverAssist,
+    );
+  }
+}
+
+/// Displayed marker for server-assist mode.
+///
+/// In server-assist mode, the `<displayed>` element is sent directly
+/// in a message to the chat partner, and the server automatically
+/// handles synchronization across devices.
+///
+/// Example:
+/// ```xml
+/// <message to='juliet@example.com' type='chat'>
+///   <displayed xmlns='urn:xmpp:mds:displayed:0'>
+///     <stanza-id xmlns='urn:xmpp:sid:0' id='msg-123' by='example.com'/>
+///   </displayed>
+/// </message>
+/// ```
+class MdsServerAssistDisplayed extends MdsDisplayed {
+  /// Constructs an [MdsServerAssistDisplayed].
+  MdsServerAssistDisplayed({
+    required super.stanzaId,
+    super.by,
+  });
+
+  /// Constructs from [MdsDisplayed].
+  factory MdsServerAssistDisplayed.from(MdsDisplayed displayed) {
+    return MdsServerAssistDisplayed(
+      stanzaId: displayed.stanzaId,
+      by: displayed.by,
+    );
+  }
+
+  @override
+  String toString() =>
+      'MdsServerAssistDisplayed(stanzaId: $stanzaId, by: $by)';
 }
