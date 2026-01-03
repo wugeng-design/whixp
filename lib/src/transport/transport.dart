@@ -27,6 +27,7 @@
 /// See: arise_edx/openspec/changes/im-unified-architecture/design.md § 2.1.2
 library;
 
+export 'tcp_transport.dart';
 export 'transport_adapter.dart';
-export 'xmpp_protocol.dart';
 export 'websocket_transport.dart';
+export 'xmpp_protocol.dart';
