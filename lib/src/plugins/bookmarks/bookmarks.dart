@@ -30,9 +30,6 @@ class BookmarkResult<T> {
   final String? error;
 }
 
-/// Private Storage Query tag for registration
-const String privateStorageQueryTag = '{jabber:iq:private}query';
-
 /// Bookmark Storage (XEP-0048) manager.
 ///
 /// Provides methods to store and retrieve bookmarks for conference rooms
