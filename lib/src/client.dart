@@ -88,6 +88,7 @@ class Whixp extends WhixpBase {
     super.internalDatabasePath,
     super.endSessionOnDisconnect,
     super.reconnectionPolicy,
+    super.websocketUrl,
     String language = 'en',
   }) {
     _language = language;
