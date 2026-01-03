@@ -175,6 +175,19 @@ String get blocklistTag => '{urn:xmpp:blocking}blocklist';
 String get blockTag => '{urn:xmpp:blocking}block';
 String get unblockTag => '{urn:xmpp:blocking}unblock';
 
+// XEP-0224: Attention
+String get attentionTag => '{urn:xmpp:attention:0}attention';
+
+// XEP-0319: Last User Interaction (Idle)
+String get idleTag => '{urn:xmpp:idle:1}idle';
+
+// XEP-0425: Message Moderation
+String get moderateTag => '{urn:xmpp:message-moderate:1}moderate';
+String get moderatedTag => '{urn:xmpp:message-moderate:1}moderated';
+
+// XEP-0490: Message Displayed Synchronization
+String get mdsDisplayedTag => '{urn:xmpp:mds:displayed:0}displayed';
+
 // Private Storage
 String get privateStorageQueryTag => '{jabber:iq:private}query';
 

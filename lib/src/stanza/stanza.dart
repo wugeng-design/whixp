@@ -184,6 +184,24 @@ abstract class Stanza with Packet {
       return Block.fromXML(node);
     } else if (tag == unblockTag) {
       return Unblock.fromXML(node);
+    }
+    // XEP-0224: Attention
+    else if (tag == attentionTag) {
+      return AttentionStanza.fromXML(node);
+    }
+    // XEP-0319: Last User Interaction (Idle)
+    else if (tag == idleTag) {
+      return IdleStanza.fromXML(node);
+    }
+    // XEP-0425: Message Moderation
+    else if (tag == moderateTag) {
+      return ModerateRequest.fromXML(node);
+    } else if (tag == moderatedTag) {
+      return ModeratedStanza.fromXML(node);
+    }
+    // XEP-0490: Message Displayed Synchronization
+    else if (tag == mdsDisplayedTag) {
+      return MdsDisplayed.fromXML(node);
     } else {
       throw WhixpInternalException.stanzaNotFound(
         node.localName,
