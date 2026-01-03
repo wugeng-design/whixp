@@ -171,13 +171,11 @@ class UnifiedTransport {
     required String to,
     String? from,
     String? version,
-    String? language,
   }) =>
       _protocol.formatStreamOpen(
         to: to,
         from: from,
-        version: version,
-        language: language,
+        version: version ?? '1.0',
       );
 
   /// Format stream close stanza

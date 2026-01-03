@@ -35,6 +35,8 @@ library;
 
 import 'dart:async';
 
+import 'package:whixp/src/stream.dart' show StreamObject;
+
 // Re-export StreamObject types from stream.dart to maintain single source
 export 'package:whixp/src/stream.dart'
     show StreamElement, StreamFooter, StreamHeader, StreamObject;
