@@ -330,7 +330,7 @@ Future<void> testWebSocketConnection({
         }
       }
     }
-  }, onError: (e) {
+  }, onError: (Object e) {
     print('    ${C.red}Parser error: $e${C.reset}');
     if (!completer.isCompleted) {
       completer.completeError(e);
