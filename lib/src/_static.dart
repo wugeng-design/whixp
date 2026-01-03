@@ -164,6 +164,12 @@ String get vcardUpdateTag =>
 String get lastActivityTag =>
     '{${WhixpUtils.getNamespace('LAST_ACTIVITY')}}query';
 
+// XEP-0071: XHTML-IM
+String get xhtmlImTag => '{http://jabber.org/protocol/xhtml-im}html';
+
+// Private Storage
+String get privateStorageQueryTag => '{jabber:iq:private}query';
+
 Set<String> get presenceTypes => <String>{
       'subscribe',
       'subscribed',

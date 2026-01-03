@@ -36,3 +36,4 @@ export 'time/time.dart';
 export 'vcard_update/vcard_update.dart';
 export 'last_activity/last_activity.dart';
 export 'version.dart';
+export 'xhtml_im/xhtml_im.dart';

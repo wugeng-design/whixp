@@ -168,6 +168,10 @@ abstract class Stanza with Packet {
     // XEP-0012: Last Activity
     else if (tag == lastActivityTag) {
       return LastActivityStanza.fromXML(node);
+    }
+    // XEP-0071: XHTML-IM
+    else if (tag == xhtmlImTag) {
+      return XhtmlIm.fromXML(node);
     } else {
       throw WhixpInternalException.stanzaNotFound(
         node.localName,
