@@ -88,7 +88,18 @@ abstract class WhixpBase {
     bool endSessionOnDisconnect = true,
     String internalDatabasePath = '/',
     ReconnectionPolicy? reconnectionPolicy,
-  }) : _tlsHandshakeTimeout = tlsHandshakeTimeout {
+
+    /// WebSocket URL for WebSocket transport (RFC 7395).
+    ///
+    /// When set, the connection will use WebSocket instead of TCP.
+    /// Format: `wss://host:port/ws` or `ws://host:port/ws`
+    ///
+    /// WebSocket mode differences:
+    /// - No STARTTLS (security via WSS from start)
+    /// - Uses `<open>` / `<close>` instead of `<stream:stream>`
+    String? websocketUrl,
+  }) : _tlsHandshakeTimeout = tlsHandshakeTimeout,
+       _websocketUrl = websocketUrl {
     _streamNamespace = WhixpUtils.getNamespace('JABBER_STREAM');
 
     /// If no default namespace is provided, then client "jabber:client" will
@@ -159,6 +170,7 @@ abstract class WhixpBase {
       pingKeepAliveInterval: pingKeepAliveInterval,
       endSessionOnDisconnect: endSessionOnDisconnect,
       reconnectionPolicy: reconnectionPolicy,
+      websocketUrl: websocketUrl,
     );
 
     /// Initialize PubSub instance.
@@ -209,6 +221,12 @@ abstract class WhixpBase {
   /// TLS handshake timeout in milliseconds.
   /// Used for waiting for StartTLS <proceed/> response.
   final int _tlsHandshakeTimeout;
+
+  /// WebSocket URL for WebSocket transport (RFC 7395).
+  final String? _websocketUrl;
+
+  /// Whether currently using WebSocket transport.
+  bool get isWebSocket => _websocketUrl != null;
 
   /// TLS handshake timeout duration.
   Duration get tlsHandshakeTimeout =>

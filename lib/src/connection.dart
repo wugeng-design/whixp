@@ -9,6 +9,18 @@ class Connection {
   /// The class also supports TLS (Transport Layer Security) for secure
   /// connections and provides methods to handle connection state changes and
   /// reconnection policies.
+  ///
+  /// ## WebSocket Support (RFC 7395)
+  ///
+  /// When [ConnectionConfiguration.websocketUrl] is set, the connection will
+  /// use WebSocket instead of TCP. This is useful for:
+  /// - Traversing firewalls (port 443)
+  /// - Connecting from restricted networks (e.g., China to overseas)
+  ///
+  /// WebSocket mode differences:
+  /// - No STARTTLS (security via WSS from start)
+  /// - Uses `<open>` / `<close>` instead of `<stream:stream>`
+  /// - Each message is a complete XML stanza
   Connection(
     this.configuration,
     this.changeStateCallback, {
@@ -54,8 +66,14 @@ class Connection {
   late String serviceName;
 
   /// [Connecta] instance that will be declared when there is a connection
-  /// attempt to the server.
+  /// attempt to the server. Only used for TCP connections.
   Connecta? _connecta;
+
+  /// WebSocket instance for WebSocket connections (RFC 7395).
+  io.WebSocket? _webSocket;
+
+  /// WebSocket data subscription.
+  async.StreamSubscription<dynamic>? _webSocketSubscription;
 
   /// [io.ConnectionTask] keeps current connection task and can be used to
   /// cancel when it is necessary.
@@ -63,6 +81,9 @@ class Connection {
 
   /// Will be parsed from [ConnectionConfiguration].
   ReconnectionPolicy? _reconnectionPolicy;
+
+  /// Whether currently using WebSocket transport.
+  bool get isWebSocket => configuration.websocketUrl != null;
 
   /// Initialize [Connection] class.
   void initialize({ReconnectionPolicy? reconnectionPolicy}) {
@@ -75,12 +96,24 @@ class Connection {
   }
 
   /// Creates a new socket and connects to the server.
+  ///
+  /// For TCP connections, performs DNS resolution and uses Connecta.
+  /// For WebSocket connections (when [isWebSocket] is true), connects directly
+  /// to the WebSocket URL without DNS resolution.
   Future<void> start({void Function()? onConnectionFailure}) async {
-    final record = await _parseDNSRecord();
     _eventWhenConnected = TransportState.connected;
 
     await _reconnectionPolicy?.reset();
     await _reconnectionPolicy?.setShouldReconnect(true);
+
+    // WebSocket mode: connect directly without DNS resolution
+    if (isWebSocket) {
+      await _startWebSocket(onConnectionFailure: onConnectionFailure);
+      return;
+    }
+
+    // TCP mode: DNS resolution + Connecta
+    final record = await _parseDNSRecord();
 
     if (record != null) {
       final host = record.firstValue;
@@ -122,6 +155,76 @@ class Connection {
     }
   }
 
+  /// Starts a WebSocket connection (RFC 7395).
+  ///
+  /// WebSocket connections don't use DNS SRV resolution or STARTTLS.
+  /// Security is provided by WSS (WebSocket Secure) from the start.
+  Future<void> _startWebSocket({void Function()? onConnectionFailure}) async {
+    final url = configuration.websocketUrl!;
+    Log.instance.info('Trying to connect via WebSocket to $url');
+
+    changeStateCallback.call(TransportState.connecting);
+
+    try {
+      // Create HttpClient for custom certificate handling
+      final httpClient = io.HttpClient();
+      if (configuration.onBadCertificateCallback != null) {
+        httpClient.badCertificateCallback =
+            (cert, host, port) => configuration.onBadCertificateCallback!(cert);
+      }
+
+      // Set connection timeout
+      httpClient.connectionTimeout =
+          Duration(milliseconds: configuration.connectionTimeout);
+
+      // Connect with XMPP subprotocol (RFC 7395)
+      _webSocket = await io.WebSocket.connect(
+        url,
+        protocols: ['xmpp'],
+        customClient: httpClient,
+      );
+
+      // Extract host from URL for serviceName
+      final uri = Uri.parse(url);
+      serviceName = uri.host;
+      _address = Tuple2(uri.host, uri.port);
+
+      Log.instance.info('WebSocket connected to $url');
+
+      // Listen for incoming data
+      // Note: For WebSocket, each frame is a complete XML document,
+      // so we forward directly to Transport._webSocketDataReceived
+      // instead of going through TCP's combineWhile logic.
+      _webSocketSubscription = _webSocket!.listen(
+        (data) {
+          if (data is String) {
+            Log.instance.debug('RECV: $data');
+            // Forward to Transport's WebSocket data handler
+            Transport.instance()._webSocketDataReceived(data);
+          }
+        },
+        onError: (error) {
+          Log.instance.error('WebSocket error: $error');
+          handleError(error);
+        },
+        onDone: () {
+          Log.instance.warning('WebSocket connection closed');
+          configuration.socketOptions.onDone?.call();
+        },
+        cancelOnError: false,
+      );
+
+      await _onStart();
+    } catch (exception) {
+      Log.instance.error('WebSocket connection failed: $exception');
+      handleError(exception);
+      abort(
+        callback: onConnectionFailure,
+        state: TransportState.connectionFailure,
+      );
+    }
+  }
+
   /// Called when the connection has been established with the server.
   Future<void> _onStart([bool clearAnswers = false]) async {
     changeStateCallback.call(_eventWhenConnected);
@@ -154,17 +257,37 @@ class Connection {
       } on Exception {
         /// pass
       } finally {
-        _connecta?.destroy();
+        if (isWebSocket) {
+          await _closeWebSocket();
+        } else {
+          _connecta?.destroy();
+        }
         cancelConnectionAttempt();
         changeStateCallback.call(TransportState.disconnected);
       }
     }
 
-    if (_connecta != null && consume) {
-      return consumeSend();
+    if (isWebSocket) {
+      if (_webSocket != null && consume) {
+        return consumeSend();
+      } else {
+        return abort();
+      }
     } else {
-      return abort();
+      if (_connecta != null && consume) {
+        return consumeSend();
+      } else {
+        return abort();
+      }
     }
+  }
+
+  /// Closes the WebSocket connection and cleans up subscriptions.
+  Future<void> _closeWebSocket() async {
+    await _webSocketSubscription?.cancel();
+    _webSocketSubscription = null;
+    await _webSocket?.close();
+    _webSocket = null;
   }
 
   void _setConnectaInstance() => _connecta = Connecta(
@@ -359,8 +482,12 @@ class Connection {
   void reset({String? host, int? port}) {
     _parseConnectionConfiguration(newHost: host, newPort: port);
     _eventWhenConnected = TransportState.connected;
+    // Reset TCP resources
     _connecta = null;
     _connectionTask = null;
+    // Reset WebSocket resources
+    _webSocket = null;
+    _webSocketSubscription = null;
   }
 
   /// Forcibly close the connection.
@@ -371,14 +498,29 @@ class Connection {
     void Function()? callback,
     TransportState state = TransportState.killed,
   }) {
-    if (_connecta != null) {
-      try {
-        _connecta?.destroy();
-      } catch (_) {
-        Log.instance.error('Socket is not initialized yet, aborting...');
+    if (isWebSocket) {
+      if (_webSocket != null) {
+        try {
+          _webSocketSubscription?.cancel();
+          _webSocketSubscription = null;
+          _webSocket?.close();
+          _webSocket = null;
+        } catch (_) {
+          Log.instance.error('WebSocket is not initialized yet, aborting...');
+        }
+        changeStateCallback.call(state);
+        cancelConnectionAttempt();
       }
-      changeStateCallback.call(state);
-      cancelConnectionAttempt();
+    } else {
+      if (_connecta != null) {
+        try {
+          _connecta?.destroy();
+        } catch (_) {
+          Log.instance.error('Socket is not initialized yet, aborting...');
+        }
+        changeStateCallback.call(state);
+        cancelConnectionAttempt();
+      }
     }
     callback?.call();
   }
@@ -397,19 +539,36 @@ class Connection {
   }
 
   /// Send raw data using socket.
+  ///
+  /// For TCP connections, sends via Connecta.
+  /// For WebSocket connections, sends directly via WebSocket.
   void send(String data) {
-    final raw = WhixpUtils.utf8Encode(data);
     Log.instance.debug('SEND: $data');
 
-    if (_connecta != null) {
-      Log.instance.warning(
-        'Connection.send - connecta exists, isSecure: $isConnectionSecure, '
-        'data length: ${raw.length}',
-      );
-      _connecta?.send(raw);
-      Log.instance.warning('Connection.send - data sent to connecta');
+    if (isWebSocket) {
+      // WebSocket mode: send string directly
+      if (_webSocket != null) {
+        Log.instance.warning(
+          'Connection.send - WebSocket mode, data length: ${data.length}',
+        );
+        _webSocket!.add(data);
+        Log.instance.warning('Connection.send - data sent via WebSocket');
+      } else {
+        Log.instance.error('Connection.send - WebSocket is NULL, cannot send!');
+      }
     } else {
-      Log.instance.error('Connection.send - connecta is NULL, cannot send!');
+      // TCP mode: send via Connecta
+      final raw = WhixpUtils.utf8Encode(data);
+      if (_connecta != null) {
+        Log.instance.warning(
+          'Connection.send - connecta exists, isSecure: $isConnectionSecure, '
+          'data length: ${raw.length}',
+        );
+        _connecta?.send(raw);
+        Log.instance.warning('Connection.send - data sent to connecta');
+      } else {
+        Log.instance.error('Connection.send - connecta is NULL, cannot send!');
+      }
     }
   }
 
@@ -418,7 +577,17 @@ class Connection {
       _reconnectionPolicy?.setShouldReconnect(value);
 
   /// Indicates to the security of connection.
-  bool get isConnectionSecure => _connecta?.isConnectionSecure ?? false;
+  ///
+  /// For TCP connections, checks Connecta's secure state.
+  /// For WebSocket connections, checks if using WSS (secure WebSocket).
+  bool get isConnectionSecure {
+    if (isWebSocket) {
+      // WebSocket is secure if URL starts with wss://
+      final url = configuration.websocketUrl;
+      return url != null && url.startsWith('wss://');
+    }
+    return _connecta?.isConnectionSecure ?? false;
+  }
 }
 
 class ConnectionConfiguration {
@@ -426,6 +595,13 @@ class ConnectionConfiguration {
   /// the [host], [port], security context, and other parameters needed to
   /// establish a connection, including optional settings for TLS, IPv6, and
   /// reconnection policies.
+  ///
+  /// ## WebSocket Support (RFC 7395)
+  ///
+  /// When [websocketUrl] is provided, WebSocket transport will be used:
+  /// - Format: `wss://host:port/ws` or `ws://host:port/ws`
+  /// - STARTTLS is not used (security via WSS from start)
+  /// - Uses `<open>` / `<close>` instead of `<stream:stream>`
   const ConnectionConfiguration({
     required this.host,
     required this.port,
@@ -437,6 +613,7 @@ class ConnectionConfiguration {
     required this.useIPv6WhenResolvingDNS,
     this.service,
     this.onBadCertificateCallback,
+    this.websocketUrl,
   });
 
   /// The host that socket has to connect to.
@@ -485,6 +662,17 @@ class ConnectionConfiguration {
   /// indicates to proceed on bad certificate or not.
   final bool Function(io.X509Certificate cert)? onBadCertificateCallback;
 
+  /// WebSocket URL for WebSocket transport (RFC 7395).
+  ///
+  /// When set, the connection will use WebSocket instead of TCP.
+  /// Format: `wss://host:port/ws` or `ws://host:port/ws`
+  ///
+  /// Example:
+  /// ```dart
+  /// websocketUrl: 'wss://xmpp.example.com:443/ws'
+  /// ```
+  final String? websocketUrl;
+
   @override
   int get hashCode => Object.hashAll([
         host,
@@ -497,6 +685,7 @@ class ConnectionConfiguration {
         useIPv6WhenResolvingDNS,
         service,
         onBadCertificateCallback,
+        websocketUrl,
       ]);
 
   @override
@@ -512,6 +701,7 @@ class ConnectionConfiguration {
         other.useTLS == useTLS &&
         other.useIPv6WhenResolvingDNS &&
         other.service == service &&
-        other.onBadCertificateCallback == onBadCertificateCallback;
+        other.onBadCertificateCallback == onBadCertificateCallback &&
+        other.websocketUrl == websocketUrl;
   }
 }

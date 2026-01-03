@@ -14,6 +14,7 @@ import 'package:whixp/src/handler/router.dart';
 import 'package:whixp/src/jid/jid.dart';
 import 'package:whixp/src/log/log.dart';
 import 'package:whixp/src/parser.dart';
+import 'package:whixp/src/parser/websocket_stream_parser.dart';
 import 'package:whixp/src/plugins/features.dart';
 import 'package:whixp/src/reconnection.dart';
 import 'package:whixp/src/stanza/iq.dart';
@@ -22,6 +23,7 @@ import 'package:whixp/src/stanza/mixins.dart';
 import 'package:whixp/src/stanza/presence.dart';
 import 'package:whixp/src/stanza/stanza.dart';
 import 'package:whixp/src/stream.dart';
+import 'package:whixp/src/transport/xmpp_protocol.dart';
 import 'package:whixp/src/utils/utils.dart';
 
 import 'package:xml/xml.dart' as xml;
@@ -117,6 +119,16 @@ class Transport {
 
     /// Reconnection strategy if there is an network interruption or disconnect.
     ReconnectionPolicy? reconnectionPolicy,
+
+    /// WebSocket URL for WebSocket transport (RFC 7395).
+    ///
+    /// When set, the connection will use WebSocket instead of TCP.
+    /// Format: `wss://host:port/ws` or `ws://host:port/ws`
+    ///
+    /// WebSocket mode differences:
+    /// - No STARTTLS (security via WSS from start)
+    /// - Uses `<open>` / `<close>` instead of `<stream:stream>`
+    String? websocketUrl,
   }) =>
       _instance = Transport._internal(
         host,
@@ -134,6 +146,7 @@ class Transport {
         connectionTimeout: connectionTimeout,
         internalDatabasePath: internalDatabasePath,
         reconnectionPolicy: reconnectionPolicy,
+        websocketUrl: websocketUrl,
       );
 
   factory Transport.instance() => _instance!;
@@ -154,7 +167,8 @@ class Transport {
     required this.endSessionOnDisconnect,
     required String internalDatabasePath,
     required ReconnectionPolicy? reconnectionPolicy,
-  }) {
+    required String? websocketUrl,
+  }) : _websocketUrl = websocketUrl {
     connection = Connection(
       ConnectionConfiguration(
         host: host,
@@ -172,6 +186,7 @@ class Transport {
         useIPv6WhenResolvingDNS: useIPv6,
         service: dnsService,
         onBadCertificateCallback: onBadCertificateCallback,
+        websocketUrl: websocketUrl,
       ),
       (state) => emit<TransportState>('state', data: state),
       onConnectionStartCallback: () async {
@@ -188,11 +203,38 @@ class Transport {
       handleError: (exception) => _handleError(exception),
     )..initialize(reconnectionPolicy: reconnectionPolicy);
 
-    streamHeader = '<stream>';
-    streamFooter = '<stream/>';
+    // Set stream header/footer based on transport type
+    if (websocketUrl != null) {
+      // WebSocket mode: RFC 7395 framing protocol
+      _xmppProtocol = WebSocketXmppProtocol();
+      // Note: streamHeader will be set properly in startStreamHandler
+      // using _xmppProtocol.formatStreamOpen() with the correct 'to' domain
+      streamHeader = '<stream>'; // Placeholder, will be overwritten
+      streamFooter = _xmppProtocol.formatStreamClose();
+    } else {
+      // TCP mode: Standard XMPP stream
+      _xmppProtocol = TcpXmppProtocol();
+      streamHeader = '<stream>';
+      streamFooter = '<stream/>';
+    }
 
     _setup();
   }
+
+  /// WebSocket URL for WebSocket transport (RFC 7395).
+  final String? _websocketUrl;
+
+  /// Whether currently using WebSocket transport.
+  bool get isWebSocket => _websocketUrl != null;
+
+  /// XMPP protocol adapter (TCP or WebSocket)
+  late final XmppProtocol _xmppProtocol;
+
+  /// Get the XMPP protocol adapter for formatting stream headers/footers.
+  XmppProtocol get xmppProtocol => _xmppProtocol;
+
+  /// WebSocket stream parser (only used in WebSocket mode)
+  WebSocketStreamParser? _wsParser;
 
   /// [Tuple2] type variable that holds both [_host] and [_port].
   late Tuple2<String, int> _address;
@@ -326,33 +368,65 @@ class Transport {
   }
 
   void _initParser() {
+    if (isWebSocket) {
+      // WebSocket mode: use WebSocketStreamParser for RFC 7395 framing
+      _initWebSocketParser();
+    } else {
+      // TCP mode: use streaming parser
+      _initTcpParser();
+    }
+  }
+
+  /// Initialize TCP streaming parser
+  void _initTcpParser() {
     _parser = StreamParser();
     _streamController = async.StreamController<String>();
     _stream = _streamController.stream.transform(_parser);
-    _stream.listen((objects) async {
-      for (final object in objects) {
-        if (object is StreamHeader) {
-          startStreamHandler(object.attributes);
-        } else if (object is StreamElement) {
-          final element = object.element;
-          if (element.getAttribute('xmlns') == null) {
-            if (element.localName == 'message' || element.localName == 'presence' || element.localName == 'iq') {
-              element.setAttribute('xmlns', WhixpUtils.getNamespace('CLIENT'));
-            } else {
-              element.setAttribute(
-                'xmlns',
-                WhixpUtils.getNamespace('JABBER_STREAM'),
-              );
-            }
-          }
+    _stream.listen(_handleParsedObjects);
+  }
 
-          await _spawnEvent(element);
-        } else {
-          Log.instance.info('End of stream received.');
-          connection.abort(callback: _closeStreams);
+  /// Initialize WebSocket parser (RFC 7395)
+  void _initWebSocketParser() {
+    _wsParser = WebSocketStreamParser();
+    _wsParser!.stream.listen(_handleParsedObjects);
+  }
+
+  /// Handle parsed stream objects (shared by both TCP and WebSocket)
+  Future<void> _handleParsedObjects(List<StreamObject> objects) async {
+    for (final object in objects) {
+      if (object is StreamHeader) {
+        startStreamHandler(object.attributes);
+      } else if (object is StreamElement) {
+        final element = object.element;
+        if (element.getAttribute('xmlns') == null) {
+          if (element.localName == 'message' || element.localName == 'presence' || element.localName == 'iq') {
+            element.setAttribute('xmlns', WhixpUtils.getNamespace('CLIENT'));
+          } else {
+            element.setAttribute(
+              'xmlns',
+              WhixpUtils.getNamespace('JABBER_STREAM'),
+            );
+          }
         }
+
+        await _spawnEvent(element);
+      } else {
+        Log.instance.info('End of stream received.');
+        connection.abort(callback: _closeStreams);
       }
-    });
+    }
+  }
+
+  /// Add data to the appropriate parser based on transport type.
+  ///
+  /// For TCP: Adds to streaming parser via StreamController
+  /// For WebSocket: Adds directly to WebSocketStreamParser
+  void _addDataToParser(String data) {
+    if (isWebSocket) {
+      _wsParser?.addData(data);
+    } else {
+      _streamController.add(data);
+    }
   }
 
   /// Will be set to disconnect method in [Connection]. Responsible to consume
@@ -414,7 +488,13 @@ class Transport {
   /// trigger one or more event.
   void _dataReceived(List<int> bytes) {
     final data = WhixpUtils.unicode(bytes);
-    _streamController.add(data);
+    _addDataToParser(data);
+  }
+
+  /// Called when incoming data is received on WebSocket.
+  /// WebSocket frames are already complete XML documents.
+  void _webSocketDataReceived(String data) {
+    _addDataToParser(data);
   }
 
   /// Analyze incoming XML stanzas and convert them into stanza objects if

@@ -46,7 +46,7 @@ void main() {
 
         final sent = CarbonsSent.fromXML(parseXMLFromString(xml));
         expect(sent.name, equals('sent'));
-        expect(sent.originalElement, isNotNull);
+        expect(sent.forwarded, isNotNull);
       });
 
       test('generate empty sent', () {
@@ -70,7 +70,7 @@ void main() {
 
         final received = CarbonsReceived.fromXML(parseXMLFromString(xml));
         expect(received.name, equals('received'));
-        expect(received.originalElement, isNotNull);
+        expect(received.forwarded, isNotNull);
       });
 
       test('generate empty received', () {

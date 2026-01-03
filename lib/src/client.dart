@@ -186,10 +186,19 @@ class Whixp extends WhixpBase {
     }
 
     /// Set [streamHeader] of declared transport for initial send.
-    transport
-      ..streamHeader =
-          "<stream:stream to='$host' xmlns:stream='$streamNamespace' xmlns='$defaultNamespace' xml:lang='$_language' version='1.0'>"
-      ..streamFooter = "</stream:stream>";
+    /// Uses XmppProtocol to format correctly for TCP or WebSocket mode.
+    if (transport.isWebSocket) {
+      // WebSocket mode: RFC 7395 framing protocol
+      transport
+        ..streamHeader = transport.xmppProtocol.formatStreamOpen(to: host)
+        ..streamFooter = transport.xmppProtocol.formatStreamClose();
+    } else {
+      // TCP mode: Standard XMPP stream
+      transport
+        ..streamHeader =
+            "<stream:stream to='$host' xmlns:stream='$streamNamespace' xmlns='$defaultNamespace' xml:lang='$_language' version='1.0'>"
+        ..streamFooter = "</stream:stream>";
+    }
 
     final fullJID = session?.bindJID?.full ?? transport.boundJID?.full;
 
