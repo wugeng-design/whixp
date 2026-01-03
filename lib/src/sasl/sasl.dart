@@ -30,8 +30,11 @@ class SASL {
   void _registerMechanisms() {
     /// The list of all available authentication mechanisms.
     late final mechanismList = <Mechanism>[
+      _SASLExternal(_base),
       _SASLAnonymous(_base),
       _SASLPlain(_base),
+      _SASLXOAuth2(_base),
+      _SASLOAuthBearer(_base),
       _SASLSHA1(_base, scram: _scram),
       _SASLSHA256(_base, scram: _scram),
       _SASLSHA384(_base, scram: _scram),
@@ -275,4 +278,111 @@ class _SASLSHA512 extends Mechanism {
   @override
   String challenge(String challenge) =>
       scram.scramResponse(challenge, 'SHA-512', 512);
+}
+
+/// SASL EXTERNAL mechanism for client certificate authentication.
+///
+/// Used when the server authenticates the client based on external means,
+/// typically a TLS client certificate.
+class _SASLExternal extends Mechanism {
+  _SASLExternal(super.client)
+      : super(
+          name: 'EXTERNAL',
+          priority: 10,
+          optionalCredentials: {'authzid'},
+          securityOptions: {'encrypted'},
+        );
+
+  @override
+  String process([String? challenge]) {
+    // Return authzid if provided, otherwise empty string
+    final authzid = _base.credentials['authzid'];
+    return authzid ?? '';
+  }
+
+  @override
+  String challenge(String challenge) {
+    // EXTERNAL typically doesn't have a challenge-response flow
+    throw SASLException.unimplementedChallenge(name);
+  }
+}
+
+/// SASL OAUTHBEARER mechanism (RFC 7628).
+///
+/// Used for OAuth 2.0 Bearer Token authentication.
+/// The token should be provided in credentials as 'oauth_token'.
+class _SASLOAuthBearer extends Mechanism {
+  _SASLOAuthBearer(super.client)
+      : super(
+          name: 'OAUTHBEARER',
+          priority: 40,
+          requiredCredentials: {'oauth_token'},
+          optionalCredentials: {'authzid'},
+          securityOptions: {'encrypted'},
+        );
+
+  @override
+  String process([String? challenge]) {
+    final token = _base.credentials['oauth_token'];
+    final authzid = _base.credentials['authzid'];
+
+    if (token == null || token.isEmpty) {
+      throw SASLException.missingCredentials('oauth_token');
+    }
+
+    // RFC 7628 format: n,[a]authzid,^Aauth=Bearer <token>^A^A
+    // Where ^A is \x01 (ASCII SOH)
+    final StringBuffer buffer = StringBuffer();
+    buffer.write('n,');
+    if (authzid != null && authzid.isNotEmpty) {
+      buffer.write('a=$authzid');
+    }
+    buffer.write(',\x01auth=Bearer $token\x01\x01');
+
+    return buffer.toString();
+  }
+
+  @override
+  String challenge(String challenge) {
+    // Handle error response from server
+    // The challenge contains JSON with error information
+    Log.instance.warning('OAUTHBEARER challenge received: $challenge');
+    // Return empty response to indicate we cannot continue
+    return '\x01';
+  }
+}
+
+/// SASL X-OAUTH2 mechanism (Google-style OAuth2).
+///
+/// A non-standard OAuth2 mechanism used by some services (e.g., Google Talk).
+/// The token should be provided in credentials as 'oauth_token'.
+class _SASLXOAuth2 extends Mechanism {
+  _SASLXOAuth2(super.client)
+      : super(
+          name: 'X-OAUTH2',
+          priority: 30,
+          requiredCredentials: {'username', 'oauth_token'},
+          securityOptions: {'encrypted'},
+        );
+
+  @override
+  String process([String? challenge]) {
+    final username = _base.credentials['username'];
+    final token = _base.credentials['oauth_token'];
+
+    if (username == null || username.isEmpty) {
+      throw SASLException.missingCredentials('username');
+    }
+    if (token == null || token.isEmpty) {
+      throw SASLException.missingCredentials('oauth_token');
+    }
+
+    // X-OAUTH2 format: \0username\0token
+    return '\x00$username\x00$token';
+  }
+
+  @override
+  String challenge(String challenge) {
+    throw SASLException.unimplementedChallenge(name);
+  }
 }
