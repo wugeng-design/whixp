@@ -16,5 +16,6 @@
 /// - WebSocket: Uses [WebSocketStreamParser] (RFC 7395 framing)
 library;
 
+export 'tcp_stream_parser.dart';
 export 'websocket_stream_parser.dart';
 export 'xmpp_stream_parser.dart';

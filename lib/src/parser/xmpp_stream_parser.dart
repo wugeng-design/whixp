@@ -35,49 +35,9 @@ library;
 
 import 'dart:async';
 
-import 'package:xml/xml.dart' as xml;
-
-/// Result objects from stream parsing
-///
-/// These are the same types used by the existing [StreamParser] to maintain
-/// compatibility with the current Transport implementation.
-abstract class StreamObject {}
-
-/// A complete XML element (stanza) from the stream
-class StreamElement extends StreamObject {
-  StreamElement(this.element);
-
-  /// The parsed XML element
-  final xml.XmlElement element;
-
-  @override
-  String toString() => 'StreamElement(${element.localName})';
-}
-
-/// The opening of an XMPP stream
-///
-/// For TCP: `<stream:stream ...>`
-/// For WebSocket: `<open .../>`
-class StreamHeader extends StreamObject {
-  StreamHeader(this.attributes);
-
-  /// Attributes from the stream opening element
-  final Map<String, String> attributes;
-
-  @override
-  String toString() => 'StreamHeader($attributes)';
-}
-
-/// The closing of an XMPP stream
-///
-/// For TCP: `</stream:stream>`
-/// For WebSocket: `<close/>`
-class StreamFooter extends StreamObject {
-  StreamFooter();
-
-  @override
-  String toString() => 'StreamFooter()';
-}
+// Re-export StreamObject types from stream.dart to maintain single source
+export 'package:whixp/src/stream.dart'
+    show StreamElement, StreamFooter, StreamHeader, StreamObject;
 
 /// Abstract interface for XMPP stream parsers
 ///
@@ -105,3 +65,6 @@ abstract class XmppStreamParser {
   /// Release parser resources
   void dispose();
 }
+
+// Note: StreamObject, StreamHeader, StreamElement, StreamFooter are
+// re-exported from stream.dart above
