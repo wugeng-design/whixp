@@ -176,6 +176,14 @@ abstract class Stanza with Packet {
     // XEP-0444: Message Reactions
     else if (tag == reactionsTag) {
       return ReactionsStanza.fromXML(node);
+    }
+    // XEP-0191: Blocking Command
+    else if (tag == blocklistTag) {
+      return Blocklist.fromXML(node);
+    } else if (tag == blockTag) {
+      return Block.fromXML(node);
+    } else if (tag == unblockTag) {
+      return Unblock.fromXML(node);
     } else {
       throw WhixpInternalException.stanzaNotFound(
         node.localName,

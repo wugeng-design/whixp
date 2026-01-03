@@ -170,6 +170,11 @@ String get xhtmlImTag => '{http://jabber.org/protocol/xhtml-im}html';
 // XEP-0444: Message Reactions
 String get reactionsTag => '{urn:xmpp:reactions:0}reactions';
 
+// XEP-0191: Blocking Command
+String get blocklistTag => '{urn:xmpp:blocking}blocklist';
+String get blockTag => '{urn:xmpp:blocking}block';
+String get unblockTag => '{urn:xmpp:blocking}unblock';
+
 // Private Storage
 String get privateStorageQueryTag => '{jabber:iq:private}query';
 
