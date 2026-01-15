@@ -18,21 +18,31 @@ class Push {
 
   /// Enables push notifications for the specified [jid] and [node].
   ///
-  /// If [node] is not provided, then unique one will be created and will be
-  /// returned to the user.
-  static String enableNotifications(
+  /// If [node] is not provided, then unique one will be created.
+  ///
+  /// Returns a record containing the node and the IQ response, allowing
+  /// the caller to verify if the server accepted the registration.
+  ///
+  /// Example:
+  /// ```dart
+  /// final (node, response) = await Push.enableNotifications(jid, node: deviceId);
+  /// if (response.type == 'error') {
+  ///   // Handle registration failure
+  /// }
+  /// ```
+  static async.Future<(String node, IQ response)> enableNotifications(
     JabberID jid, {
     String? node,
     Form? payload,
-  }) {
+  }) async {
     final nod = node ?? WhixpUtils.generateUniqueID('push');
     final iq = IQ(generateID: true)
       ..type = iqTypeSet
       ..payload = Enable(jid, nod, payload: payload);
 
-    iq.send();
+    final response = await iq.send();
 
-    return nod;
+    return (nod, response);
   }
 
   /// Disables push notifications for the specified [jid] and optional [node].

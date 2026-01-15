@@ -27,7 +27,7 @@ class Enable extends IQStanza {
     );
 
     final element = builder.buildDocument().rootElement;
-    if (payload != null) element.children.add(payload!.toXML());
+    if (payload != null) element.children.add(payload!.toXML().copy());
 
     return element;
   }
