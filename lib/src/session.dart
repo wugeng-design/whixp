@@ -91,10 +91,17 @@ class Session {
         Log.instance.warning('[SM] ❌ Resume 失败! 服务器返回 <failed/>');
         Log.instance.warning('[SM]   原因: ${result.cause?.content ?? "未知"}');
         Log.instance.info('[SM] → 回退到正常流程 (enableStreamManagement)');
+        Log.instance.info('══════════════════════════════════════════════════════');
+        // 🔧 修复：服务器返回 failed 时也需要回退到正常认证流程
+        return await onResumeFailed.call();
       } else if (result is SMResumed) {
         Log.instance.info('[SM] ✅✅✅ Resume 成功! 服务器返回 <resumed/>');
-        Log.instance.info('[SM]   服务器 h=${(result).h}');
+        Log.instance.info('[SM]   服务器 h=${result.h}');
         Log.instance.info('[SM]   ⚡ 跳过 SASL/Bind，直接恢复会话!');
+
+        // 🔧 处理服务器返回的 h 值，确认已收到的消息并重发未确认的
+        await _handleResumedAck(fullJID, result.h);
+
         Log.instance.info('══════════════════════════════════════════════════════');
         onResumeDone.call();
         Transport.instance().emit('startSession');
@@ -212,6 +219,68 @@ class Session {
 
     state = state?.copyWith(lastAck: packet.h, sequence: sequence);
     await saveSMState(full, state);
+  }
+
+  /// 🔧 处理 Resume 成功后服务器返回的 h 值
+  ///
+  /// 根据 XEP-0198：
+  /// - 服务器返回的 h 表示已收到的 stanza 数量
+  /// - 客户端需要确认哪些消息已被服务器收到
+  /// - 未被确认的消息需要重发
+  Future<void> _handleResumedAck(String? fullJID, int? serverH) async {
+    if (fullJID?.isEmpty ?? true) return;
+    if (serverH == null) return;
+
+    final lastAck = state?.lastAck ?? 0;
+    final unackeds = StreamManagement.unackeds;
+
+    if (unackeds == null || unackeds.isEmpty) {
+      Log.instance.info('[SM] Resume ACK: 无未确认消息');
+      state = state?.copyWith(lastAck: serverH);
+      await saveSMState(fullJID, state);
+      return;
+    }
+
+    // 计算服务器已确认的消息数量
+    int numAcked = (serverH - lastAck) % _seq;
+
+    Log.instance.info(
+      '[SM] Resume ACK: 服务器h=$serverH, 本地lastAck=$lastAck, '
+      '未确认队列=${unackeds.length}, 已确认=$numAcked',
+    );
+
+    if (numAcked < 0 || numAcked > unackeds.length) {
+      Log.instance.warning('[SM] Resume ACK: h 值不一致，重置为队列长度');
+      numAcked = unackeds.length;
+    }
+
+    // 从 unacked 队列中移除已确认的消息
+    int sequence = state?.sequence ?? 1;
+    for (int i = 0; i < numAcked; i++) {
+      final unacked = StreamManagement.popFromUnackeds();
+      if (unacked?.isEmpty ?? true) break;
+      sequence = sequence - 1;
+      Log.instance.info('[SM] Resume ACK: 确认消息 #${i + 1}');
+    }
+
+    // 更新状态
+    state = state?.copyWith(lastAck: serverH, sequence: sequence);
+    await saveSMState(fullJID, state);
+
+    // 重发未被确认的消息
+    final remaining = StreamManagement.unackeds;
+    if (remaining != null && remaining.isNotEmpty) {
+      Log.instance.info('[SM] Resume: 重发 ${remaining.length} 条未确认消息');
+      for (final raw in remaining.values) {
+        if (raw.isEmpty) continue;
+        try {
+          Transport.instance().sendRaw(raw);
+          Log.instance.info('[SM] Resume: 重发消息完成');
+        } catch (e) {
+          Log.instance.error('[SM] Resume: 重发消息失败: $e');
+        }
+      }
+    }
   }
 
   Future<Stanza> _handleOutgoing(String? fullJID, Stanza stanza) async {
